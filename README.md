@@ -28,7 +28,7 @@ Cada skill é um plugin próprio, então dá pra ligar uma por uma. A categoria 
 | video | hyperframes, captions-overlay, ffmpeg-skill, rea-video |
 | design | emil-design-eng, web-design-guidelines, logo-design, canvas-design, theme-factory |
 | codigo | webapp-testing, mcp-builder, web-artifacts-builder, referencia-api, rederive |
-| video (+) | video-shotcraft, viral-hook-launch, watch (plugin inteiro) |
+| video (+) | video-shotcraft, viral-hook-launch, watch, explainer-video e opentv (plugins inteiros) |
 | design (+) | deslop-ui, icon-design |
 | codigo (+) | browser-use, security-audit, modern-web-guidance, archify, archify-pr |
 | produto | pm-product-discovery, pm-product-strategy, pm-execution, pm-market-research, pm-go-to-market, pm-marketing-growth, pm-data-analytics, pm-ai-shipping, pm-toolkit (plugins inteiros do phuryn/pm-skills) |
@@ -36,7 +36,7 @@ Cada skill é um plugin próprio, então dá pra ligar uma por uma. A categoria 
 
 \* Congeladas: o autor apagou a skill do repositório, então ela fica fixa na última versão publicada.
 
-Estes entram como referência direta ao repositório do autor, sem cópia, e funcionam no Claude Code: **mem** (claude-mem), **career-ops**, **remotion**, **taste-skill**, **doc-coauthoring**, **gstack**, **explainer-video**, **opentv** e **rea** (pacote npm `rea-agents`).
+Estes entram como referência direta ao repositório do autor, sem cópia, e funcionam no Claude Code: **mem** (claude-mem), **career-ops**, **remotion**, **taste-skill**, **doc-coauthoring**, **gstack** e **rea** (pacote npm `rea-agents`).
 
 ## Como funciona
 

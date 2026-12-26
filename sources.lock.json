@@ -374,5 +374,13 @@
   "watch": {
     "repo": "bradautomates/claude-video",
     "path": "."
+  },
+  "explainer-video": {
+    "repo": "doorlessai/explainer-video",
+    "path": "."
+  },
+  "opentv": {
+    "repo": "nexu-io/opentv",
+    "path": "."
   }
 }

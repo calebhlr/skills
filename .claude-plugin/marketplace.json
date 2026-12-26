@@ -468,6 +468,18 @@
       "category": "video"
     },
     {
+      "name": "explainer-video",
+      "source": "./plugins/explainer-video",
+      "description": "Imita o estilo de canais famosos de vídeo explicativo (Vox, Kurzgesagt, 3Blue1Brown...) em código, com 133 templates. Sem os vídeos de demonstração, pra caber no limite de 200 MB.",
+      "category": "video"
+    },
+    {
+      "name": "opentv",
+      "source": "./plugins/opentv",
+      "description": "Estúdio de vídeo com IA num canvas infinito: diretor, short drama, motion comic, storyboard, servidor MCP e masterização com FFmpeg. Sem os exemplos e testes.",
+      "category": "video"
+    },
+    {
       "name": "mem",
       "source": {
         "source": "git-subdir",
@@ -536,24 +548,6 @@
       },
       "description": "Garry Tan (YC): /review, QA, auditoria de segurança e trava contra comandos destrutivos. Referência direta: o plugin instala o resto do gstack.",
       "category": "codigo"
-    },
-    {
-      "name": "explainer-video",
-      "source": {
-        "source": "github",
-        "repo": "doorlessai/explainer-video"
-      },
-      "description": "Imita o estilo visual de canais famosos de vídeo explicativo. Referência direta: o pacote tem 224 MB.",
-      "category": "video"
-    },
-    {
-      "name": "opentv",
-      "source": {
-        "source": "github",
-        "repo": "nexu-io/opentv"
-      },
-      "description": "Planeja e monta projetos de vídeo com IA num canvas infinito (diretor, storyboard, UGC de 15 s e mais). Referência direta: o pacote tem 121 MB.",
-      "category": "video"
     },
     {
       "name": "rea",

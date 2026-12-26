@@ -406,6 +406,41 @@
         ".github"
       ],
       "description": "/watch: transforma link ou arquivo de vídeo em quadros com horário e transcrição, pro Claude ver o vídeo. Só no Claude Code."
+    },
+    {
+      "name": "explainer-video",
+      "repo": "doorlessai/explainer-video",
+      "path": ".",
+      "category": "video",
+      "exclude": [
+        "README.md",
+        "docs/cards",
+        "docs/trailer",
+        "docs/demos",
+        "docs/readme",
+        "docs/thumbnails/covers",
+        "docs/thumbnails/frames",
+        ".github",
+        ".claude-plugin/marketplace.json"
+      ],
+      "description": "Imita o estilo de canais famosos de vídeo explicativo (Vox, Kurzgesagt, 3Blue1Brown...) em código, com 133 templates. Sem os vídeos de demonstração, pra caber no limite de 200 MB."
+    },
+    {
+      "name": "opentv",
+      "repo": "nexu-io/opentv",
+      "path": ".",
+      "category": "video",
+      "exclude": [
+        "README.md",
+        "examples",
+        "tests",
+        ".mcp.json",
+        ".github",
+        ".agents",
+        ".claude/skills",
+        ".claude-plugin/marketplace.json"
+      ],
+      "description": "Estúdio de vídeo com IA num canvas infinito: diretor, short drama, motion comic, storyboard, servidor MCP e masterização com FFmpeg. Sem os exemplos e testes."
     }
   ],
   "external": [
@@ -478,24 +513,6 @@
         "path": "plugins/gstack"
       },
       "category": "codigo"
-    },
-    {
-      "name": "explainer-video",
-      "description": "Imita o estilo visual de canais famosos de vídeo explicativo. Referência direta: o pacote tem 224 MB.",
-      "source": {
-        "source": "github",
-        "repo": "doorlessai/explainer-video"
-      },
-      "category": "video"
-    },
-    {
-      "name": "opentv",
-      "description": "Planeja e monta projetos de vídeo com IA num canvas infinito (diretor, storyboard, UGC de 15 s e mais). Referência direta: o pacote tem 121 MB.",
-      "source": {
-        "source": "github",
-        "repo": "nexu-io/opentv"
-      },
-      "category": "video"
     },
     {
       "name": "rea",
