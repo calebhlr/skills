@@ -1,0 +1,42 @@
+name: Sincronizar skills
+
+on:
+  schedule:
+    - cron: "17 9 * * *"   # todo dia, 06:17 em Brasília
+  workflow_dispatch:        # botão "Run workflow" na aba Actions
+  push:
+    branches: [main]
+    paths: [sources.json, scripts/sync.py]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Copiar skills dos repositórios originais
+        run: python3 scripts/sync.py
+
+      - name: Commit se algo mudou
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nada mudou."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Sincroniza skills ($(date -u +%Y-%m-%d))" -m "$(git diff --cached --stat HEAD | tail -1)"
+          git push

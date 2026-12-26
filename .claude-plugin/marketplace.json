@@ -1,0 +1,117 @@
+{
+  "name": "caleb-skills",
+  "owner": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "metadata": {
+    "description": "As skills de terceiros que eu uso, copiadas dos repositórios originais e sincronizadas todo dia."
+  },
+  "plugins": [
+    {
+      "name": "metodo",
+      "source": "./plugins/metodo",
+      "description": "Planejar, revisar e entregar: grill-me, handoff, planos, verificação, debug e guias de codificação."
+    },
+    {
+      "name": "fabrica-de-skills",
+      "source": "./plugins/fabrica-de-skills",
+      "description": "Criar, escrever, testar e melhorar skills."
+    },
+    {
+      "name": "copy-e-marketing",
+      "source": "./plugins/copy-e-marketing",
+      "description": "Copy, oferta, preço, CRO, prospecção, conteúdo e texto sem cara de IA."
+    },
+    {
+      "name": "instagram",
+      "source": "./plugins/instagram",
+      "description": "13 skills de Instagram: reel, carrossel, legenda, story, DM, comentários, plano e auditoria."
+    },
+    {
+      "name": "video",
+      "source": "./plugins/video",
+      "description": "Reels em código (HyperFrames), legenda karaokê, FFmpeg e engenharia reversa de vídeo viral."
+    },
+    {
+      "name": "design",
+      "source": "./plugins/design",
+      "description": "Direção de arte, acabamento de UI, guidelines web, logo e as skills de design da Anthropic."
+    },
+    {
+      "name": "codigo",
+      "source": "./plugins/codigo",
+      "description": "Testar apps no navegador, criar servidores MCP, artifacts complexos, API do Claude e preparo pra entrevista técnica."
+    },
+    {
+      "name": "impeccable",
+      "source": "./plugins/impeccable",
+      "description": "Design fluency pra frontend: 1 skill com 24 comandos (polish, audit, critique...)."
+    },
+    {
+      "name": "paid-ads",
+      "source": "./plugins/paid-ads",
+      "description": "Auditoria e operação de tráfego pago em 12 plataformas (ads, ads-dna, ads-meta...)."
+    },
+    {
+      "name": "code-improver",
+      "source": "./plugins/code-improver",
+      "description": "skill-improver da Trail of Bits: revisa e corrige uma skill até passar limpa. Só no Claude Code, precisa do plugin-dev."
+    },
+    {
+      "name": "mem",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/thedotmack/claude-mem.git",
+        "path": "plugin"
+      },
+      "description": "Memória entre sessões do Claude Code (hooks + worker). Só no Claude Code."
+    },
+    {
+      "name": "career-ops",
+      "source": {
+        "source": "github",
+        "repo": "career-ops-hq/career-ops"
+      },
+      "description": "Agente de busca de vaga: avalia vagas, adapta CV, acompanha candidaturas. Só no Claude Code."
+    },
+    {
+      "name": "remotion",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/remotion-dev/skills.git",
+        "path": "skills"
+      },
+      "description": "Skills oficiais do Remotion pra vídeo em React. Referência direta: o repositório não tem licença, então não é copiado.",
+      "skills": [
+        "./remotion-best-practices",
+        "./remotion-create",
+        "./remotion-captions",
+        "./remotion-render",
+        "./remotion-multimedia",
+        "./remotion-elements",
+        "./remotion-docs"
+      ]
+    },
+    {
+      "name": "taste-skill",
+      "source": {
+        "source": "github",
+        "repo": "Leonxlnx/taste-skill"
+      },
+      "description": "Direção de arte com referência (design-taste-frontend). Referência direta: o pacote tem mais de 100 MB, então não é copiado."
+    },
+    {
+      "name": "doc-coauthoring",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/anthropics/skills.git",
+        "path": "skills"
+      },
+      "description": "Escrever spec, proposta ou documento longo junto com o Claude (Anthropic). Referência direta: a skill não traz arquivo de licença.",
+      "skills": [
+        "./doc-coauthoring"
+      ]
+    }
+  ]
+}

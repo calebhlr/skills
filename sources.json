@@ -1,0 +1,340 @@
+{
+  "marketplace": {
+    "name": "caleb-skills",
+    "owner": {
+      "name": "Caleb Lopes",
+      "url": "https://instagram.com/ocaleblopes"
+    },
+    "description": "As skills de terceiros que eu uso, copiadas dos repositórios originais e sincronizadas todo dia."
+  },
+  "packs": [
+    {
+      "name": "metodo",
+      "description": "Planejar, revisar e entregar: grill-me, handoff, planos, verificação, debug e guias de codificação.",
+      "skills": [
+        {
+          "repo": "mattpocock/skills",
+          "path": "skills/productivity/grill-me"
+        },
+        {
+          "repo": "mattpocock/skills",
+          "path": "skills/engineering/grill-with-docs"
+        },
+        {
+          "repo": "mattpocock/skills",
+          "path": "skills/productivity/handoff"
+        },
+        {
+          "repo": "obra/superpowers",
+          "path": "skills/writing-plans"
+        },
+        {
+          "repo": "obra/superpowers",
+          "path": "skills/verification-before-completion"
+        },
+        {
+          "repo": "obra/superpowers",
+          "path": "skills/systematic-debugging"
+        },
+        {
+          "repo": "multica-ai/andrej-karpathy-skills",
+          "path": "skills/karpathy-guidelines",
+          "license_note": "MIT, declarado no README e no plugin.json do autor"
+        }
+      ]
+    },
+    {
+      "name": "fabrica-de-skills",
+      "description": "Criar, escrever, testar e melhorar skills.",
+      "skills": [
+        {
+          "repo": "mattpocock/skills",
+          "path": "skills/productivity/writing-for-agents"
+        },
+        {
+          "repo": "obra/superpowers",
+          "path": "skills/writing-skills"
+        },
+        {
+          "repo": "tripleyak/SkillForge",
+          "path": ".",
+          "name": "skillforge",
+          "exclude": [
+            "README.md",
+            "CONTEXT.md",
+            "index.html",
+            ".gitignore",
+            ".skillignore",
+            ".vercel",
+            "assets/images",
+            "SKILLFORGE_AUDIT.md",
+            "docs",
+            "scripts/tests"
+          ]
+        },
+        {
+          "repo": "virgiliojr94/book-to-skill",
+          "path": ".",
+          "name": "book-to-skill",
+          "include": [
+            "SKILL.md",
+            "LICENSE.md",
+            "references",
+            "scripts",
+            "book_to_skill"
+          ]
+        },
+        {
+          "repo": "vercel-labs/skills",
+          "path": "skills/find-skills"
+        },
+        {
+          "repo": "mattpocock/skills",
+          "path": "skills/productivity/write-a-skill",
+          "sha": "ab7196a1584ac60688aeb63cf0b56a5114c4a6f3",
+          "frozen": "removida pelo autor em 17/06/2026"
+        },
+        {
+          "repo": "trailofbits/skills",
+          "path": "plugins/workflow-skill-design/skills/designing-workflow-skills",
+          "sha": "09dfbd91537b888136c9203dca4ffdee5a595c69",
+          "frozen": "removida pelo autor em 31/07/2026",
+          "extra_license": "LICENSE"
+        }
+      ]
+    },
+    {
+      "name": "copy-e-marketing",
+      "description": "Copy, oferta, preço, CRO, prospecção, conteúdo e texto sem cara de IA.",
+      "skills": [
+        {
+          "repo": "blader/humanizer",
+          "path": "skills/humanizer"
+        },
+        {
+          "repo": "coreyhaines31/marketingskills",
+          "path": "skills/copywriting"
+        },
+        {
+          "repo": "coreyhaines31/marketingskills",
+          "path": "skills/copy-editing"
+        },
+        {
+          "repo": "coreyhaines31/marketingskills",
+          "path": "skills/product-marketing"
+        },
+        {
+          "repo": "coreyhaines31/marketingskills",
+          "path": "skills/offers"
+        },
+        {
+          "repo": "coreyhaines31/marketingskills",
+          "path": "skills/pricing"
+        },
+        {
+          "repo": "coreyhaines31/marketingskills",
+          "path": "skills/cro"
+        },
+        {
+          "repo": "coreyhaines31/marketingskills",
+          "path": "skills/cold-email"
+        },
+        {
+          "repo": "coreyhaines31/marketingskills",
+          "path": "skills/prospecting"
+        },
+        {
+          "repo": "coreyhaines31/marketingskills",
+          "path": "skills/sales-enablement"
+        },
+        {
+          "repo": "coreyhaines31/marketingskills",
+          "path": "skills/customer-research"
+        },
+        {
+          "repo": "coreyhaines31/marketingskills",
+          "path": "skills/competitors"
+        },
+        {
+          "repo": "coreyhaines31/marketingskills",
+          "path": "skills/content-strategy"
+        },
+        {
+          "repo": "coreyhaines31/marketingskills",
+          "path": "skills/ai-seo"
+        }
+      ]
+    },
+    {
+      "name": "instagram",
+      "description": "13 skills de Instagram: reel, carrossel, legenda, story, DM, comentários, plano e auditoria.",
+      "skills": [
+        {
+          "repo": "Jakeschincariol/instagram-agent-skill",
+          "path": "skills/*"
+        }
+      ]
+    },
+    {
+      "name": "video",
+      "description": "Reels em código (HyperFrames), legenda karaokê, FFmpeg e engenharia reversa de vídeo viral.",
+      "skills": [
+        {
+          "repo": "heygen-com/hyperframes",
+          "path": "skills/hyperframes"
+        },
+        {
+          "repo": "heygen-com/hyperframes",
+          "path": ".claude/skills/captions-overlay"
+        },
+        {
+          "repo": "kajisho5/ffmpeg-skill",
+          "path": "skills/ffmpeg-skill"
+        },
+        {
+          "repo": "JuneYaooo/rea-video",
+          "path": "skills/rea-video"
+        }
+      ]
+    },
+    {
+      "name": "design",
+      "description": "Direção de arte, acabamento de UI, guidelines web, logo e as skills de design da Anthropic.",
+      "skills": [
+        {
+          "repo": "emilkowalski/skills",
+          "path": "skills/emil-design-eng"
+        },
+        {
+          "repo": "vercel-labs/agent-skills",
+          "path": "skills/web-design-guidelines",
+          "license_note": "MIT, declarado no README do autor"
+        },
+        {
+          "repo": "kaankiziltug/logo-design-skill",
+          "path": "skills/logo-design"
+        },
+        {
+          "repo": "anthropics/skills",
+          "path": "skills/canvas-design"
+        },
+        {
+          "repo": "anthropics/skills",
+          "path": "skills/brand-guidelines"
+        },
+        {
+          "repo": "anthropics/skills",
+          "path": "skills/theme-factory"
+        }
+      ]
+    },
+    {
+      "name": "codigo",
+      "description": "Testar apps no navegador, criar servidores MCP, artifacts complexos, API do Claude e preparo pra entrevista técnica.",
+      "skills": [
+        {
+          "repo": "anthropics/skills",
+          "path": "skills/webapp-testing"
+        },
+        {
+          "repo": "anthropics/skills",
+          "path": "skills/mcp-builder"
+        },
+        {
+          "repo": "anthropics/skills",
+          "path": "skills/web-artifacts-builder"
+        },
+        {
+          "repo": "anthropics/skills",
+          "path": "skills/claude-api"
+        },
+        {
+          "repo": "EricJujianZou/rederive",
+          "path": "skills/rederive"
+        }
+      ]
+    }
+  ],
+  "plugins": [
+    {
+      "name": "impeccable",
+      "repo": "pbakaus/impeccable",
+      "path": "plugin",
+      "manifest": ".claude-plugin/plugin.json",
+      "description": "Design fluency pra frontend: 1 skill com 24 comandos (polish, audit, critique...).",
+      "drop_keys": [
+        "skills"
+      ]
+    },
+    {
+      "name": "paid-ads",
+      "repo": "AgriciDaniel/claude-ads",
+      "path": "plugins/paid-ads",
+      "description": "Auditoria e operação de tráfego pago em 12 plataformas (ads, ads-dna, ads-meta...)."
+    },
+    {
+      "name": "code-improver",
+      "repo": "trailofbits/skills",
+      "path": "plugins/code-improver",
+      "extra_license": "LICENSE",
+      "description": "skill-improver da Trail of Bits: revisa e corrige uma skill até passar limpa. Só no Claude Code, precisa do plugin-dev."
+    }
+  ],
+  "external": [
+    {
+      "name": "mem",
+      "description": "Memória entre sessões do Claude Code (hooks + worker). Só no Claude Code.",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/thedotmack/claude-mem.git",
+        "path": "plugin"
+      }
+    },
+    {
+      "name": "career-ops",
+      "description": "Agente de busca de vaga: avalia vagas, adapta CV, acompanha candidaturas. Só no Claude Code.",
+      "source": {
+        "source": "github",
+        "repo": "career-ops-hq/career-ops"
+      }
+    },
+    {
+      "name": "remotion",
+      "description": "Skills oficiais do Remotion pra vídeo em React. Referência direta: o repositório não tem licença, então não é copiado.",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/remotion-dev/skills.git",
+        "path": "skills"
+      },
+      "skills": [
+        "./remotion-best-practices",
+        "./remotion-create",
+        "./remotion-captions",
+        "./remotion-render",
+        "./remotion-multimedia",
+        "./remotion-elements",
+        "./remotion-docs"
+      ]
+    },
+    {
+      "name": "taste-skill",
+      "description": "Direção de arte com referência (design-taste-frontend). Referência direta: o pacote tem mais de 100 MB, então não é copiado.",
+      "source": {
+        "source": "github",
+        "repo": "Leonxlnx/taste-skill"
+      }
+    },
+    {
+      "name": "doc-coauthoring",
+      "description": "Escrever spec, proposta ou documento longo junto com o Claude (Anthropic). Referência direta: a skill não traz arquivo de licença.",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/anthropics/skills.git",
+        "path": "skills"
+      },
+      "skills": [
+        "./doc-coauthoring"
+      ]
+    }
+  ]
+}

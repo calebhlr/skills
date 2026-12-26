@@ -1,0 +1,242 @@
+{
+  "metodo/grill-me": {
+    "repo": "mattpocock/skills",
+    "path": "skills/productivity/grill-me"
+  },
+  "metodo/grill-with-docs": {
+    "repo": "mattpocock/skills",
+    "path": "skills/engineering/grill-with-docs"
+  },
+  "metodo/handoff": {
+    "repo": "mattpocock/skills",
+    "path": "skills/productivity/handoff"
+  },
+  "metodo/writing-plans": {
+    "repo": "obra/superpowers",
+    "path": "skills/writing-plans"
+  },
+  "metodo/verification-before-completion": {
+    "repo": "obra/superpowers",
+    "path": "skills/verification-before-completion"
+  },
+  "metodo/systematic-debugging": {
+    "repo": "obra/superpowers",
+    "path": "skills/systematic-debugging"
+  },
+  "metodo/karpathy-guidelines": {
+    "repo": "multica-ai/andrej-karpathy-skills",
+    "path": "skills/karpathy-guidelines"
+  },
+  "fabrica-de-skills/writing-for-agents": {
+    "repo": "mattpocock/skills",
+    "path": "skills/productivity/writing-for-agents"
+  },
+  "fabrica-de-skills/writing-skills": {
+    "repo": "obra/superpowers",
+    "path": "skills/writing-skills"
+  },
+  "fabrica-de-skills/skillforge": {
+    "repo": "tripleyak/SkillForge",
+    "path": "."
+  },
+  "fabrica-de-skills/book-to-skill": {
+    "repo": "virgiliojr94/book-to-skill",
+    "path": "."
+  },
+  "fabrica-de-skills/find-skills": {
+    "repo": "vercel-labs/skills",
+    "path": "skills/find-skills"
+  },
+  "fabrica-de-skills/write-a-skill": {
+    "repo": "mattpocock/skills",
+    "path": "skills/productivity/write-a-skill",
+    "commit": "ab7196a1584ac60688aeb63cf0b56a5114c4a6f3",
+    "frozen": "removida pelo autor em 17/06/2026"
+  },
+  "fabrica-de-skills/designing-workflow-skills": {
+    "repo": "trailofbits/skills",
+    "path": "plugins/workflow-skill-design/skills/designing-workflow-skills",
+    "commit": "09dfbd91537b888136c9203dca4ffdee5a595c69",
+    "frozen": "removida pelo autor em 31/07/2026"
+  },
+  "copy-e-marketing/humanizer": {
+    "repo": "blader/humanizer",
+    "path": "skills/humanizer"
+  },
+  "copy-e-marketing/copywriting": {
+    "repo": "coreyhaines31/marketingskills",
+    "path": "skills/copywriting"
+  },
+  "copy-e-marketing/copy-editing": {
+    "repo": "coreyhaines31/marketingskills",
+    "path": "skills/copy-editing"
+  },
+  "copy-e-marketing/product-marketing": {
+    "repo": "coreyhaines31/marketingskills",
+    "path": "skills/product-marketing"
+  },
+  "copy-e-marketing/offers": {
+    "repo": "coreyhaines31/marketingskills",
+    "path": "skills/offers"
+  },
+  "copy-e-marketing/pricing": {
+    "repo": "coreyhaines31/marketingskills",
+    "path": "skills/pricing"
+  },
+  "copy-e-marketing/cro": {
+    "repo": "coreyhaines31/marketingskills",
+    "path": "skills/cro"
+  },
+  "copy-e-marketing/cold-email": {
+    "repo": "coreyhaines31/marketingskills",
+    "path": "skills/cold-email"
+  },
+  "copy-e-marketing/prospecting": {
+    "repo": "coreyhaines31/marketingskills",
+    "path": "skills/prospecting"
+  },
+  "copy-e-marketing/sales-enablement": {
+    "repo": "coreyhaines31/marketingskills",
+    "path": "skills/sales-enablement"
+  },
+  "copy-e-marketing/customer-research": {
+    "repo": "coreyhaines31/marketingskills",
+    "path": "skills/customer-research"
+  },
+  "copy-e-marketing/competitors": {
+    "repo": "coreyhaines31/marketingskills",
+    "path": "skills/competitors"
+  },
+  "copy-e-marketing/content-strategy": {
+    "repo": "coreyhaines31/marketingskills",
+    "path": "skills/content-strategy"
+  },
+  "copy-e-marketing/ai-seo": {
+    "repo": "coreyhaines31/marketingskills",
+    "path": "skills/ai-seo"
+  },
+  "instagram/ig-audit": {
+    "repo": "Jakeschincariol/instagram-agent-skill",
+    "path": "skills/ig-audit"
+  },
+  "instagram/ig-caption": {
+    "repo": "Jakeschincariol/instagram-agent-skill",
+    "path": "skills/ig-caption"
+  },
+  "instagram/ig-carousel": {
+    "repo": "Jakeschincariol/instagram-agent-skill",
+    "path": "skills/ig-carousel"
+  },
+  "instagram/ig-comment": {
+    "repo": "Jakeschincariol/instagram-agent-skill",
+    "path": "skills/ig-comment"
+  },
+  "instagram/ig-dm": {
+    "repo": "Jakeschincariol/instagram-agent-skill",
+    "path": "skills/ig-dm"
+  },
+  "instagram/ig-human": {
+    "repo": "Jakeschincariol/instagram-agent-skill",
+    "path": "skills/ig-human"
+  },
+  "instagram/ig-plan": {
+    "repo": "Jakeschincariol/instagram-agent-skill",
+    "path": "skills/ig-plan"
+  },
+  "instagram/ig-profile": {
+    "repo": "Jakeschincariol/instagram-agent-skill",
+    "path": "skills/ig-profile"
+  },
+  "instagram/ig-reel": {
+    "repo": "Jakeschincariol/instagram-agent-skill",
+    "path": "skills/ig-reel"
+  },
+  "instagram/ig-reply": {
+    "repo": "Jakeschincariol/instagram-agent-skill",
+    "path": "skills/ig-reply"
+  },
+  "instagram/ig-repurpose": {
+    "repo": "Jakeschincariol/instagram-agent-skill",
+    "path": "skills/ig-repurpose"
+  },
+  "instagram/ig-story": {
+    "repo": "Jakeschincariol/instagram-agent-skill",
+    "path": "skills/ig-story"
+  },
+  "instagram/ig-viral": {
+    "repo": "Jakeschincariol/instagram-agent-skill",
+    "path": "skills/ig-viral"
+  },
+  "video/hyperframes": {
+    "repo": "heygen-com/hyperframes",
+    "path": "skills/hyperframes"
+  },
+  "video/captions-overlay": {
+    "repo": "heygen-com/hyperframes",
+    "path": ".claude/skills/captions-overlay"
+  },
+  "video/ffmpeg-skill": {
+    "repo": "kajisho5/ffmpeg-skill",
+    "path": "skills/ffmpeg-skill"
+  },
+  "video/rea-video": {
+    "repo": "JuneYaooo/rea-video",
+    "path": "skills/rea-video"
+  },
+  "design/emil-design-eng": {
+    "repo": "emilkowalski/skills",
+    "path": "skills/emil-design-eng"
+  },
+  "design/web-design-guidelines": {
+    "repo": "vercel-labs/agent-skills",
+    "path": "skills/web-design-guidelines"
+  },
+  "design/logo-design": {
+    "repo": "kaankiziltug/logo-design-skill",
+    "path": "skills/logo-design"
+  },
+  "design/canvas-design": {
+    "repo": "anthropics/skills",
+    "path": "skills/canvas-design"
+  },
+  "design/brand-guidelines": {
+    "repo": "anthropics/skills",
+    "path": "skills/brand-guidelines"
+  },
+  "design/theme-factory": {
+    "repo": "anthropics/skills",
+    "path": "skills/theme-factory"
+  },
+  "codigo/webapp-testing": {
+    "repo": "anthropics/skills",
+    "path": "skills/webapp-testing"
+  },
+  "codigo/mcp-builder": {
+    "repo": "anthropics/skills",
+    "path": "skills/mcp-builder"
+  },
+  "codigo/web-artifacts-builder": {
+    "repo": "anthropics/skills",
+    "path": "skills/web-artifacts-builder"
+  },
+  "codigo/claude-api": {
+    "repo": "anthropics/skills",
+    "path": "skills/claude-api"
+  },
+  "codigo/rederive": {
+    "repo": "EricJujianZou/rederive",
+    "path": "skills/rederive"
+  },
+  "impeccable": {
+    "repo": "pbakaus/impeccable",
+    "path": "plugin"
+  },
+  "paid-ads": {
+    "repo": "AgriciDaniel/claude-ads",
+    "path": "plugins/paid-ads"
+  },
+  "code-improver": {
+    "repo": "trailofbits/skills",
+    "path": "plugins/code-improver"
+  }
+}
