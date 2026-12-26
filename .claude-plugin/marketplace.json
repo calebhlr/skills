@@ -474,7 +474,8 @@
         "url": "https://github.com/thedotmack/claude-mem.git",
         "path": "plugin"
       },
-      "description": "Memória entre sessões do Claude Code (hooks + worker). Só no Claude Code."
+      "description": "Memória entre sessões do Claude Code (hooks + worker). Só no Claude Code.",
+      "category": "metodo"
     },
     {
       "name": "career-ops",
@@ -482,7 +483,8 @@
         "source": "github",
         "repo": "career-ops-hq/career-ops"
       },
-      "description": "Agente de busca de vaga: avalia vagas, adapta CV, acompanha candidaturas. Só no Claude Code."
+      "description": "Agente de busca de vaga: avalia vagas, adapta CV, acompanha candidaturas. Só no Claude Code.",
+      "category": "produtividade"
     },
     {
       "name": "remotion",
@@ -500,7 +502,8 @@
         "./remotion-multimedia",
         "./remotion-elements",
         "./remotion-docs"
-      ]
+      ],
+      "category": "video"
     },
     {
       "name": "taste-skill",
@@ -508,7 +511,8 @@
         "source": "github",
         "repo": "Leonxlnx/taste-skill"
       },
-      "description": "Direção de arte com referência (design-taste-frontend). Referência direta: o pacote tem mais de 100 MB, então não é copiado."
+      "description": "Direção de arte com referência (design-taste-frontend). Referência direta: o pacote tem mais de 100 MB, então não é copiado.",
+      "category": "design"
     },
     {
       "name": "doc-coauthoring",
@@ -520,7 +524,8 @@
       "description": "Escrever spec, proposta ou documento longo junto com o Claude (Anthropic). Referência direta: a skill não traz arquivo de licença.",
       "skills": [
         "./doc-coauthoring"
-      ]
+      ],
+      "category": "metodo"
     },
     {
       "name": "gstack",
@@ -529,7 +534,8 @@
         "url": "https://github.com/garrytan/gstack.git",
         "path": "plugins/gstack"
       },
-      "description": "Garry Tan (YC): /review, QA, auditoria de segurança e trava contra comandos destrutivos. Referência direta: o plugin instala o resto do gstack."
+      "description": "Garry Tan (YC): /review, QA, auditoria de segurança e trava contra comandos destrutivos. Referência direta: o plugin instala o resto do gstack.",
+      "category": "codigo"
     },
     {
       "name": "explainer-video",
@@ -537,7 +543,8 @@
         "source": "github",
         "repo": "doorlessai/explainer-video"
       },
-      "description": "Imita o estilo visual de canais famosos de vídeo explicativo. Referência direta: o pacote tem 224 MB."
+      "description": "Imita o estilo visual de canais famosos de vídeo explicativo. Referência direta: o pacote tem 224 MB.",
+      "category": "video"
     },
     {
       "name": "opentv",
@@ -545,7 +552,17 @@
         "source": "github",
         "repo": "nexu-io/opentv"
       },
-      "description": "Planeja e monta projetos de vídeo com IA num canvas infinito (diretor, storyboard, UGC de 15 s e mais). Referência direta: o pacote tem 121 MB."
+      "description": "Planeja e monta projetos de vídeo com IA num canvas infinito (diretor, storyboard, UGC de 15 s e mais). Referência direta: o pacote tem 121 MB.",
+      "category": "video"
+    },
+    {
+      "name": "rea",
+      "source": {
+        "source": "npm",
+        "package": "rea-agents"
+      },
+      "description": "Engenharia reversa de apps e binários com agentes (MCP + CLI, liga no Ghidra, IDA ou Hopper). Referência ao pacote npm rea-agents, sempre na versão mais nova. Só no Claude Code.",
+      "category": "codigo"
     }
   ]
 }

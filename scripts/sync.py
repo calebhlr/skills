@@ -181,7 +181,7 @@ def main():
                         **({"category": plug["category"]} if "category" in plug else {})})
 
     for ext in cfg.get("external", []):
-        entries.append({k: ext[k] for k in ("name", "source", "description", "skills") if k in ext})
+        entries.append({k: ext[k] for k in ("name", "source", "description", "skills", "category") if k in ext})
 
     for old in PLUGINS.iterdir() if PLUGINS.exists() else []:
         if old.is_dir() and old.name not in keep:

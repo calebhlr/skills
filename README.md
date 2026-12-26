@@ -36,7 +36,7 @@ Cada skill é um plugin próprio, então dá pra ligar uma por uma. A categoria 
 
 \* Congeladas: o autor apagou a skill do repositório, então ela fica fixa na última versão publicada.
 
-Estes entram como referência direta ao repositório do autor, sem cópia, e funcionam no Claude Code: **mem** (claude-mem), **career-ops**, **remotion**, **taste-skill**, **doc-coauthoring**, **gstack**, **explainer-video** e **opentv**.
+Estes entram como referência direta ao repositório do autor, sem cópia, e funcionam no Claude Code: **mem** (claude-mem), **career-ops**, **remotion**, **taste-skill**, **doc-coauthoring**, **gstack**, **explainer-video**, **opentv** e **rea** (pacote npm `rea-agents`).
 
 ## Como funciona
 

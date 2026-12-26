@@ -416,7 +416,8 @@
         "source": "git-subdir",
         "url": "https://github.com/thedotmack/claude-mem.git",
         "path": "plugin"
-      }
+      },
+      "category": "metodo"
     },
     {
       "name": "career-ops",
@@ -424,7 +425,8 @@
       "source": {
         "source": "github",
         "repo": "career-ops-hq/career-ops"
-      }
+      },
+      "category": "produtividade"
     },
     {
       "name": "remotion",
@@ -442,7 +444,8 @@
         "./remotion-multimedia",
         "./remotion-elements",
         "./remotion-docs"
-      ]
+      ],
+      "category": "video"
     },
     {
       "name": "taste-skill",
@@ -450,7 +453,8 @@
       "source": {
         "source": "github",
         "repo": "Leonxlnx/taste-skill"
-      }
+      },
+      "category": "design"
     },
     {
       "name": "doc-coauthoring",
@@ -462,7 +466,8 @@
       },
       "skills": [
         "./doc-coauthoring"
-      ]
+      ],
+      "category": "metodo"
     },
     {
       "name": "gstack",
@@ -471,7 +476,8 @@
         "source": "git-subdir",
         "url": "https://github.com/garrytan/gstack.git",
         "path": "plugins/gstack"
-      }
+      },
+      "category": "codigo"
     },
     {
       "name": "explainer-video",
@@ -479,7 +485,8 @@
       "source": {
         "source": "github",
         "repo": "doorlessai/explainer-video"
-      }
+      },
+      "category": "video"
     },
     {
       "name": "opentv",
@@ -487,7 +494,17 @@
       "source": {
         "source": "github",
         "repo": "nexu-io/opentv"
-      }
+      },
+      "category": "video"
+    },
+    {
+      "name": "rea",
+      "description": "Engenharia reversa de apps e binários com agentes (MCP + CLI, liga no Ghidra, IDA ou Hopper). Referência ao pacote npm rea-agents, sempre na versão mais nova. Só no Claude Code.",
+      "source": {
+        "source": "npm",
+        "package": "rea-agents"
+      },
+      "category": "codigo"
     }
   ],
   "plugin_names": {
