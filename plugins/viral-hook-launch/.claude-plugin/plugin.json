@@ -1,0 +1,12 @@
+{
+  "name": "viral-hook-launch",
+  "description": "Turn a website link into a 7 second launch video in the viral pinned-logo format - the logo stays dead centre while 30 scenes cut around it, faster at first and slower towards the end, with a Dock, an iPhone, a MacBook, a card wall and the name landing last. Reads the brand from the site itself…",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/atharvamhaske/viral-hook-launch",
+  "keywords": [
+    "video"
+  ]
+}

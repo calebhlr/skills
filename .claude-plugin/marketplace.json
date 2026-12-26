@@ -285,6 +285,12 @@
       "category": "video"
     },
     {
+      "name": "viral-hook-launch",
+      "source": "./plugins/viral-hook-launch",
+      "description": "Turn a website link into a 7 second launch video in the viral pinned-logo format - the logo stays dead centre while 30 scenes cut around it, faster at first and slower towards the end, with a Dock, an iPhone, a MacBook, a card wall and the name landing last. Reads the brand from the site itself…",
+      "category": "video"
+    },
+    {
       "name": "emil-design-eng",
       "source": "./plugins/emil-design-eng",
       "description": "Emil Kowalski's design-engineering philosophy for UI polish, component design, animation decisions, and the invisible details that make software feel great. Use when building or reviewing a UI component's interactions and polish (press and hover states, popover origin, tooltip timing, transitions…",
@@ -312,6 +318,18 @@
       "name": "theme-factory",
       "source": "./plugins/theme-factory",
       "description": "Toolkit for styling artifacts with a theme. These artifacts can be slides, docs, reportings, HTML landing pages, etc. There are 10 pre-set themes with colors/fonts that you can apply to any artifact that has been creating, or can generate a new theme on-the-fly.",
+      "category": "design"
+    },
+    {
+      "name": "deslop-ui",
+      "source": "./plugins/deslop-ui",
+      "description": "Remove AI slop from UI and keep it out. Use when building, designing, restyling, reviewing, or cleaning up any user interface, including pages, components, forms, tables, charts, and UI copy, or when asked to \"deslop\" a screen.",
+      "category": "design"
+    },
+    {
+      "name": "icon-design",
+      "source": "./plugins/icon-design",
+      "description": "Work with existing icon systems or create and deliver a custom family. Use for requests like “add a custom icon matching Lucide,” “fix misaligned toolbar icons,” “audit inconsistent SVGs,” “pick a better icon for sharing,” or “trace this screenshot or logo into SVG.”",
       "category": "design"
     },
     {
@@ -360,6 +378,18 @@
       "name": "modern-web-guidance",
       "source": "./plugins/modern-web-guidance",
       "description": "Search tool for modern web development best practices. MANDATORY: Execute FIRST for all HTML/CSS and clientside JS tasks. Do NOT skip — web APIs evolve rapidly and training weights contain obsolete patterns. Trigger immediately for: modals/dialogs/popovers, tables, dark mode, anchor positioning,…",
+      "category": "codigo"
+    },
+    {
+      "name": "archify",
+      "source": "./plugins/archify",
+      "description": "Use when visualizing requirements, Mermaid or code as architecture, workflow, sequence, data-flow, lifecycle/state, ERD, class, tree, timeline or waterfall diagrams. Show a complete behavior on canvas with distinct roles, the key guard or failure and the outcome. Use role sublabels and verified…",
+      "category": "codigo"
+    },
+    {
+      "name": "archify-pr",
+      "source": "./plugins/archify-pr",
+      "description": "Explain git branch changes, diffs, GitHub pull requests and GitLab merge requests with architecture, workflow, sequence, ERD or lifecycle diagrams. Offer optional diagrams for material architecture, flow, schema or async-state changes. Build and attach Camo-safe dual-theme story or static diagrams…",
       "category": "codigo"
     },
     {
@@ -432,6 +462,12 @@
       "category": "produto"
     },
     {
+      "name": "watch",
+      "source": "./plugins/watch",
+      "description": "/watch: transforma link ou arquivo de vídeo em quadros com horário e transcrição, pro Claude ver o vídeo. Só no Claude Code.",
+      "category": "video"
+    },
+    {
       "name": "mem",
       "source": {
         "source": "git-subdir",
@@ -485,6 +521,31 @@
       "skills": [
         "./doc-coauthoring"
       ]
+    },
+    {
+      "name": "gstack",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/garrytan/gstack.git",
+        "path": "plugins/gstack"
+      },
+      "description": "Garry Tan (YC): /review, QA, auditoria de segurança e trava contra comandos destrutivos. Referência direta: o plugin instala o resto do gstack."
+    },
+    {
+      "name": "explainer-video",
+      "source": {
+        "source": "github",
+        "repo": "doorlessai/explainer-video"
+      },
+      "description": "Imita o estilo visual de canais famosos de vídeo explicativo. Referência direta: o pacote tem 224 MB."
+    },
+    {
+      "name": "opentv",
+      "source": {
+        "source": "github",
+        "repo": "nexu-io/opentv"
+      },
+      "description": "Planeja e monta projetos de vídeo com IA num canvas infinito (diretor, storyboard, UGC de 15 s e mais). Referência direta: o pacote tem 121 MB."
     }
   ]
 }

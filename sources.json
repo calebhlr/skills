@@ -213,6 +213,10 @@
             "assets/wechat-sponsor.jpg",
             "package-lock.json"
           ]
+        },
+        {
+          "repo": "atharvamhaske/viral-hook-launch",
+          "path": "skills/viral-hook-launch"
         }
       ]
     },
@@ -240,6 +244,14 @@
         {
           "repo": "anthropics/skills",
           "path": "skills/theme-factory"
+        },
+        {
+          "repo": "gwevans/skills",
+          "path": "skills/deslop-ui"
+        },
+        {
+          "repo": "Jaksenc/icon-design",
+          "path": "skills/icon-design"
         }
       ]
     },
@@ -278,6 +290,14 @@
         {
           "repo": "GoogleChrome/modern-web-guidance",
           "path": "skills/modern-web-guidance"
+        },
+        {
+          "repo": "tt-a1i/archify",
+          "path": "archify"
+        },
+        {
+          "repo": "tt-a1i/archify",
+          "path": "archify-pr"
         }
       ]
     }
@@ -368,6 +388,24 @@
       "path": "pm-toolkit",
       "category": "produto",
       "description": "PM utility skills: resume review, NDA drafting, privacy policy generation, and grammar/flow checking. Essential tools for product managers beyond core product work."
+    },
+    {
+      "name": "watch",
+      "repo": "bradautomates/claude-video",
+      "path": ".",
+      "category": "video",
+      "exclude": [
+        "docs",
+        "tests",
+        "dev-sync.sh",
+        "README.md",
+        "CHANGELOG.md",
+        "AGENTS.md",
+        "CLAUDE.md",
+        ".claude-plugin/marketplace.json",
+        ".github"
+      ],
+      "description": "/watch: transforma link ou arquivo de vídeo em quadros com horário e transcrição, pro Claude ver o vídeo. Só no Claude Code."
     }
   ],
   "external": [
@@ -425,6 +463,31 @@
       "skills": [
         "./doc-coauthoring"
       ]
+    },
+    {
+      "name": "gstack",
+      "description": "Garry Tan (YC): /review, QA, auditoria de segurança e trava contra comandos destrutivos. Referência direta: o plugin instala o resto do gstack.",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/garrytan/gstack.git",
+        "path": "plugins/gstack"
+      }
+    },
+    {
+      "name": "explainer-video",
+      "description": "Imita o estilo visual de canais famosos de vídeo explicativo. Referência direta: o pacote tem 224 MB.",
+      "source": {
+        "source": "github",
+        "repo": "doorlessai/explainer-video"
+      }
+    },
+    {
+      "name": "opentv",
+      "description": "Planeja e monta projetos de vídeo com IA num canvas infinito (diretor, storyboard, UGC de 15 s e mais). Referência direta: o pacote tem 121 MB.",
+      "source": {
+        "source": "github",
+        "repo": "nexu-io/opentv"
+      }
     }
   ],
   "plugin_names": {

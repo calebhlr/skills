@@ -233,6 +233,11 @@
     "repo": "Vincentwei1021/video-shotcraft",
     "path": "."
   },
+  "viral-hook-launch": {
+    "pack": "video",
+    "repo": "atharvamhaske/viral-hook-launch",
+    "path": "skills/viral-hook-launch"
+  },
   "emil-design-eng": {
     "pack": "design",
     "repo": "emilkowalski/skills",
@@ -257,6 +262,16 @@
     "pack": "design",
     "repo": "anthropics/skills",
     "path": "skills/theme-factory"
+  },
+  "deslop-ui": {
+    "pack": "design",
+    "repo": "gwevans/skills",
+    "path": "skills/deslop-ui"
+  },
+  "icon-design": {
+    "pack": "design",
+    "repo": "Jaksenc/icon-design",
+    "path": "skills/icon-design"
   },
   "webapp-testing": {
     "pack": "codigo",
@@ -297,6 +312,16 @@
     "pack": "codigo",
     "repo": "GoogleChrome/modern-web-guidance",
     "path": "skills/modern-web-guidance"
+  },
+  "archify": {
+    "pack": "codigo",
+    "repo": "tt-a1i/archify",
+    "path": "archify"
+  },
+  "archify-pr": {
+    "pack": "codigo",
+    "repo": "tt-a1i/archify",
+    "path": "archify-pr"
   },
   "impeccable": {
     "repo": "pbakaus/impeccable",
@@ -345,5 +370,9 @@
   "pm-toolkit": {
     "repo": "phuryn/pm-skills",
     "path": "pm-toolkit"
+  },
+  "watch": {
+    "repo": "bradautomates/claude-video",
+    "path": "."
   }
 }

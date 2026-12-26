@@ -1,0 +1,12 @@
+{
+  "name": "deslop-ui",
+  "description": "Remove AI slop from UI and keep it out. Use when building, designing, restyling, reviewing, or cleaning up any user interface, including pages, components, forms, tables, charts, and UI copy, or when asked to \"deslop\" a screen.",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/gwevans/skills",
+  "keywords": [
+    "design"
+  ]
+}
