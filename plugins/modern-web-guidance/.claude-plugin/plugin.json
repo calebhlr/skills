@@ -1,0 +1,12 @@
+{
+  "name": "modern-web-guidance",
+  "description": "Search tool for modern web development best practices. MANDATORY: Execute FIRST for all HTML/CSS and clientside JS tasks. Do NOT skip — web APIs evolve rapidly and training weights contain obsolete patterns. Trigger immediately for: modals/dialogs/popovers, tables, dark mode, anchor positioning,…",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/GoogleChrome/modern-web-guidance",
+  "keywords": [
+    "codigo"
+  ]
+}

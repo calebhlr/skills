@@ -1,0 +1,12 @@
+{
+  "name": "security-audit",
+  "description": "Security guidance and vulnerability review for codebases, APIs, services, CLI tools, libraries, and daemons. Use for security questions, focused reviews, vulnerability research, security audits, pen tests, or the security review of one change (a diff, branch, merge request, or pull request, in a…",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/cloudflare/security-audit-skill",
+  "keywords": [
+    "codigo"
+  ]
+}

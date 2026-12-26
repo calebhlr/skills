@@ -1,0 +1,12 @@
+{
+  "name": "browser-use",
+  "description": "Direct browser control via CDP for web interaction: automation, scraping, testing, screenshots, and site/app work. Also covers hosted cloud browsers for AI agents: the browser-use Python library (Browser()), Playwright, Puppeteer or any CDP client.",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/browser-use/browser-use",
+  "keywords": [
+    "codigo"
+  ]
+}

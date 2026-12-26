@@ -228,6 +228,11 @@
     "repo": "JuneYaooo/rea-video",
     "path": "skills/rea-video"
   },
+  "video-shotcraft": {
+    "pack": "video",
+    "repo": "Vincentwei1021/video-shotcraft",
+    "path": "."
+  },
   "emil-design-eng": {
     "pack": "design",
     "repo": "emilkowalski/skills",
@@ -278,6 +283,21 @@
     "repo": "EricJujianZou/rederive",
     "path": "skills/rederive"
   },
+  "browser-use": {
+    "pack": "codigo",
+    "repo": "browser-use/browser-use",
+    "path": "skills/browser-use"
+  },
+  "security-audit": {
+    "pack": "codigo",
+    "repo": "cloudflare/security-audit-skill",
+    "path": "skills/security-audit"
+  },
+  "modern-web-guidance": {
+    "pack": "codigo",
+    "repo": "GoogleChrome/modern-web-guidance",
+    "path": "skills/modern-web-guidance"
+  },
   "impeccable": {
     "repo": "pbakaus/impeccable",
     "path": "plugin"
@@ -289,5 +309,41 @@
   "code-improver": {
     "repo": "trailofbits/skills",
     "path": "plugins/code-improver"
+  },
+  "pm-product-discovery": {
+    "repo": "phuryn/pm-skills",
+    "path": "pm-product-discovery"
+  },
+  "pm-product-strategy": {
+    "repo": "phuryn/pm-skills",
+    "path": "pm-product-strategy"
+  },
+  "pm-execution": {
+    "repo": "phuryn/pm-skills",
+    "path": "pm-execution"
+  },
+  "pm-market-research": {
+    "repo": "phuryn/pm-skills",
+    "path": "pm-market-research"
+  },
+  "pm-go-to-market": {
+    "repo": "phuryn/pm-skills",
+    "path": "pm-go-to-market"
+  },
+  "pm-marketing-growth": {
+    "repo": "phuryn/pm-skills",
+    "path": "pm-marketing-growth"
+  },
+  "pm-data-analytics": {
+    "repo": "phuryn/pm-skills",
+    "path": "pm-data-analytics"
+  },
+  "pm-ai-shipping": {
+    "repo": "phuryn/pm-skills",
+    "path": "pm-ai-shipping"
+  },
+  "pm-toolkit": {
+    "repo": "phuryn/pm-skills",
+    "path": "pm-toolkit"
   }
 }

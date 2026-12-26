@@ -279,6 +279,12 @@
       "category": "video"
     },
     {
+      "name": "video-shotcraft",
+      "source": "./plugins/video-shotcraft",
+      "description": "Create cinematic product videos from frontend projects or webpages with Remotion, real page captures, shot cards, the Ink Press template, beat sync and sound design. Use for full product promos, reproducing Ink Press, single shot-card effects, or finding, adding, replacing and aligning sound…",
+      "category": "video"
+    },
+    {
       "name": "emil-design-eng",
       "source": "./plugins/emil-design-eng",
       "description": "Emil Kowalski's design-engineering philosophy for UI polish, component design, animation decisions, and the invisible details that make software feel great. Use when building or reviewing a UI component's interactions and polish (press and hover states, popover origin, tooltip timing, transitions…",
@@ -339,6 +345,24 @@
       "category": "codigo"
     },
     {
+      "name": "browser-use",
+      "source": "./plugins/browser-use",
+      "description": "Direct browser control via CDP for web interaction: automation, scraping, testing, screenshots, and site/app work. Also covers hosted cloud browsers for AI agents: the browser-use Python library (Browser()), Playwright, Puppeteer or any CDP client.",
+      "category": "codigo"
+    },
+    {
+      "name": "security-audit",
+      "source": "./plugins/security-audit",
+      "description": "Security guidance and vulnerability review for codebases, APIs, services, CLI tools, libraries, and daemons. Use for security questions, focused reviews, vulnerability research, security audits, pen tests, or the security review of one change (a diff, branch, merge request, or pull request, in a…",
+      "category": "codigo"
+    },
+    {
+      "name": "modern-web-guidance",
+      "source": "./plugins/modern-web-guidance",
+      "description": "Search tool for modern web development best practices. MANDATORY: Execute FIRST for all HTML/CSS and clientside JS tasks. Do NOT skip — web APIs evolve rapidly and training weights contain obsolete patterns. Trigger immediately for: modals/dialogs/popovers, tables, dark mode, anchor positioning,…",
+      "category": "codigo"
+    },
+    {
       "name": "impeccable",
       "source": "./plugins/impeccable",
       "description": "Design fluency pra frontend: 1 skill com 24 comandos (polish, audit, critique...)."
@@ -352,6 +376,60 @@
       "name": "code-improver",
       "source": "./plugins/code-improver",
       "description": "skill-improver da Trail of Bits: revisa e corrige uma skill até passar limpa. Só no Claude Code, precisa do plugin-dev."
+    },
+    {
+      "name": "pm-product-discovery",
+      "source": "./plugins/pm-product-discovery",
+      "description": "Product discovery skills for PMs: ideation, experiments, assumption testing, feature prioritization, and customer interview synthesis.",
+      "category": "produto"
+    },
+    {
+      "name": "pm-product-strategy",
+      "source": "./plugins/pm-product-strategy",
+      "description": "Product strategy skills for PMs: vision, strategy canvas, value propositions, lean canvas, business model canvas, SWOT, PESTLE, Ansoff Matrix, Porter's Five Forces, and monetization.",
+      "category": "produto"
+    },
+    {
+      "name": "pm-execution",
+      "source": "./plugins/pm-execution",
+      "description": "Execution and product management skills: PRDs, OKRs, roadmaps, sprints, pre-mortems, stakeholder maps, user stories, prioritization frameworks, live Q&A and polls, and more.",
+      "category": "produto"
+    },
+    {
+      "name": "pm-market-research",
+      "source": "./plugins/pm-market-research",
+      "description": "Market research skills for PMs: user personas, market segmentation, sentiment analysis, competitive analysis, and survey design.",
+      "category": "produto"
+    },
+    {
+      "name": "pm-go-to-market",
+      "source": "./plugins/pm-go-to-market",
+      "description": "Go-to-market skills for PMs: GTM strategy, growth loops, GTM motions, beachhead segments, and ideal customer profiles.",
+      "category": "produto"
+    },
+    {
+      "name": "pm-marketing-growth",
+      "source": "./plugins/pm-marketing-growth",
+      "description": "Product marketing and growth skills: marketing ideas, value proposition statements, North Star metrics, product naming, and positioning.",
+      "category": "produto"
+    },
+    {
+      "name": "pm-data-analytics",
+      "source": "./plugins/pm-data-analytics",
+      "description": "Data analytics skills for PMs: SQL query generation and cohort analysis. Analyze user data, generate queries, and identify retention patterns.",
+      "category": "produto"
+    },
+    {
+      "name": "pm-ai-shipping",
+      "source": "./plugins/pm-ai-shipping",
+      "description": "Moved to phuryn/product-engineering, which maintains the AI Shipping Kit in its ai-shipping plugin; the skills and commands here only say where each one went.",
+      "category": "produto"
+    },
+    {
+      "name": "pm-toolkit",
+      "source": "./plugins/pm-toolkit",
+      "description": "PM utility skills: resume review, NDA drafting, privacy policy generation, and grammar/flow checking. Essential tools for product managers beyond core product work.",
+      "category": "produto"
     },
     {
       "name": "mem",

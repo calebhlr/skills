@@ -1,0 +1,12 @@
+{
+  "name": "video-shotcraft",
+  "description": "Create cinematic product videos from frontend projects or webpages with Remotion, real page captures, shot cards, the Ink Press template, beat sync and sound design. Use for full product promos, reproducing Ink Press, single shot-card effects, or finding, adding, replacing and aligning sound…",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/Vincentwei1021/video-shotcraft",
+  "keywords": [
+    "video"
+  ]
+}

@@ -194,6 +194,25 @@
         {
           "repo": "JuneYaooo/rea-video",
           "path": "skills/rea-video"
+        },
+        {
+          "repo": "Vincentwei1021/video-shotcraft",
+          "path": ".",
+          "name": "video-shotcraft",
+          "exclude": [
+            "README.md",
+            "README_AR.md",
+            "README_CN.md",
+            "README_JA.md",
+            "README_RU.md",
+            "README_TR.md",
+            "README_TW.md",
+            "videos",
+            "assets/readme",
+            "assets/wechat-group.png",
+            "assets/wechat-sponsor.jpg",
+            "package-lock.json"
+          ]
         }
       ]
     },
@@ -247,6 +266,18 @@
         {
           "repo": "EricJujianZou/rederive",
           "path": "skills/rederive"
+        },
+        {
+          "repo": "browser-use/browser-use",
+          "path": "skills/browser-use"
+        },
+        {
+          "repo": "cloudflare/security-audit-skill",
+          "path": "skills/security-audit"
+        },
+        {
+          "repo": "GoogleChrome/modern-web-guidance",
+          "path": "skills/modern-web-guidance"
         }
       ]
     }
@@ -274,6 +305,69 @@
       "path": "plugins/code-improver",
       "extra_license": "LICENSE",
       "description": "skill-improver da Trail of Bits: revisa e corrige uma skill até passar limpa. Só no Claude Code, precisa do plugin-dev."
+    },
+    {
+      "name": "pm-product-discovery",
+      "repo": "phuryn/pm-skills",
+      "path": "pm-product-discovery",
+      "category": "produto",
+      "description": "Product discovery skills for PMs: ideation, experiments, assumption testing, feature prioritization, and customer interview synthesis."
+    },
+    {
+      "name": "pm-product-strategy",
+      "repo": "phuryn/pm-skills",
+      "path": "pm-product-strategy",
+      "category": "produto",
+      "description": "Product strategy skills for PMs: vision, strategy canvas, value propositions, lean canvas, business model canvas, SWOT, PESTLE, Ansoff Matrix, Porter's Five Forces, and monetization."
+    },
+    {
+      "name": "pm-execution",
+      "repo": "phuryn/pm-skills",
+      "path": "pm-execution",
+      "category": "produto",
+      "description": "Execution and product management skills: PRDs, OKRs, roadmaps, sprints, pre-mortems, stakeholder maps, user stories, prioritization frameworks, live Q&A and polls, and more."
+    },
+    {
+      "name": "pm-market-research",
+      "repo": "phuryn/pm-skills",
+      "path": "pm-market-research",
+      "category": "produto",
+      "description": "Market research skills for PMs: user personas, market segmentation, sentiment analysis, competitive analysis, and survey design."
+    },
+    {
+      "name": "pm-go-to-market",
+      "repo": "phuryn/pm-skills",
+      "path": "pm-go-to-market",
+      "category": "produto",
+      "description": "Go-to-market skills for PMs: GTM strategy, growth loops, GTM motions, beachhead segments, and ideal customer profiles."
+    },
+    {
+      "name": "pm-marketing-growth",
+      "repo": "phuryn/pm-skills",
+      "path": "pm-marketing-growth",
+      "category": "produto",
+      "description": "Product marketing and growth skills: marketing ideas, value proposition statements, North Star metrics, product naming, and positioning."
+    },
+    {
+      "name": "pm-data-analytics",
+      "repo": "phuryn/pm-skills",
+      "path": "pm-data-analytics",
+      "category": "produto",
+      "description": "Data analytics skills for PMs: SQL query generation and cohort analysis. Analyze user data, generate queries, and identify retention patterns."
+    },
+    {
+      "name": "pm-ai-shipping",
+      "repo": "phuryn/pm-skills",
+      "path": "pm-ai-shipping",
+      "category": "produto",
+      "description": "Moved to phuryn/product-engineering, which maintains the AI Shipping Kit in its ai-shipping plugin; the skills and commands here only say where each one went."
+    },
+    {
+      "name": "pm-toolkit",
+      "repo": "phuryn/pm-skills",
+      "path": "pm-toolkit",
+      "category": "produto",
+      "description": "PM utility skills: resume review, NDA drafting, privacy policy generation, and grammar/flow checking. Essential tools for product managers beyond core product work."
     }
   ],
   "external": [

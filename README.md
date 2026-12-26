@@ -28,6 +28,9 @@ Cada skill é um plugin próprio, então dá pra ligar uma por uma. A categoria 
 | video | hyperframes, captions-overlay, ffmpeg-skill, rea-video |
 | design | emil-design-eng, web-design-guidelines, logo-design, canvas-design, theme-factory |
 | codigo | webapp-testing, mcp-builder, web-artifacts-builder, referencia-api, rederive |
+| video (+) | video-shotcraft |
+| codigo (+) | browser-use, security-audit, modern-web-guidance |
+| produto | pm-product-discovery, pm-product-strategy, pm-execution, pm-market-research, pm-go-to-market, pm-marketing-growth, pm-data-analytics, pm-ai-shipping, pm-toolkit (plugins inteiros do phuryn/pm-skills) |
 | plugin inteiro | impeccable, paid-ads (ads, ads-dna, ads-meta e mais 30), code-improver (skill-improver, só no Claude Code) |
 
 \* Congeladas: o autor apagou a skill do repositório, então ela fica fixa na última versão publicada.
