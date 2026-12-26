@@ -36,7 +36,7 @@ Cada skill é um plugin próprio, então dá pra ligar uma por uma. A categoria 
 
 \* Congeladas: o autor apagou a skill do repositório, então ela fica fixa na última versão publicada.
 
-Estes entram como referência direta ao repositório do autor, sem cópia, e funcionam no Claude Code: **mem** (claude-mem), **career-ops**, **remotion**, **taste-skill**, **doc-coauthoring**, **gstack** e **rea** (pacote npm `rea-agents`).
+Estes entram como referência direta ao repositório do autor, sem cópia, e funcionam no Claude Code: **mem** (claude-mem), **career-ops**, **remotion**, **taste-skill**, **doc-coauthoring**, **gstack**.
 
 ## Como funciona
 
@@ -47,3 +47,5 @@ Estes entram como referência direta ao repositório do autor, sem cópia, e fun
 Para adicionar ou tirar uma skill, edite `sources.json` e faça o commit. A Action refaz o resto.
 
 Cada skill continua sendo do seu autor, com a licença dele dentro da pasta.
+
+A **rea** (engenharia reversa) fica fora: o pacote tem 234 MB, acima do limite do claude.ai. Instale direto do autor no Claude Code: `/plugin marketplace add morluto/rea` e `/plugin install rea@rea`.

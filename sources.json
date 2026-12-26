@@ -513,15 +513,6 @@
         "path": "plugins/gstack"
       },
       "category": "codigo"
-    },
-    {
-      "name": "rea",
-      "description": "Engenharia reversa de apps e binários com agentes (MCP + CLI, liga no Ghidra, IDA ou Hopper). Referência ao pacote npm rea-agents, sempre na versão mais nova. Só no Claude Code.",
-      "source": {
-        "source": "npm",
-        "package": "rea-agents"
-      },
-      "category": "codigo"
     }
   ],
   "plugin_names": {

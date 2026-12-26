@@ -548,15 +548,6 @@
       },
       "description": "Garry Tan (YC): /review, QA, auditoria de segurança e trava contra comandos destrutivos. Referência direta: o plugin instala o resto do gstack.",
       "category": "codigo"
-    },
-    {
-      "name": "rea",
-      "source": {
-        "source": "npm",
-        "package": "rea-agents"
-      },
-      "description": "Engenharia reversa de apps e binários com agentes (MCP + CLI, liga no Ghidra, IDA ou Hopper). Referência ao pacote npm rea-agents, sempre na versão mais nova. Só no Claude Code.",
-      "category": "codigo"
     }
   ]
 }
