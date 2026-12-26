@@ -9,39 +9,334 @@
   },
   "plugins": [
     {
-      "name": "metodo",
-      "source": "./plugins/metodo",
-      "description": "Planejar, revisar e entregar: grill-me, handoff, planos, verificação, debug e guias de codificação."
+      "name": "grill-me",
+      "source": "./plugins/grill-me",
+      "description": "A relentless interview to sharpen a plan or design.",
+      "category": "metodo"
     },
     {
-      "name": "fabrica-de-skills",
-      "source": "./plugins/fabrica-de-skills",
-      "description": "Criar, escrever, testar e melhorar skills."
+      "name": "grill-with-docs",
+      "source": "./plugins/grill-with-docs",
+      "description": "A relentless interview to sharpen a plan or design, which also creates docs (ADR's and glossary) as we go.",
+      "category": "metodo"
     },
     {
-      "name": "copy-e-marketing",
-      "source": "./plugins/copy-e-marketing",
-      "description": "Copy, oferta, preço, CRO, prospecção, conteúdo e texto sem cara de IA."
+      "name": "handoff",
+      "source": "./plugins/handoff",
+      "description": "Compact the current conversation into a handoff document for another agent to pick up.",
+      "category": "metodo"
     },
     {
-      "name": "instagram",
-      "source": "./plugins/instagram",
-      "description": "13 skills de Instagram: reel, carrossel, legenda, story, DM, comentários, plano e auditoria."
+      "name": "writing-plans",
+      "source": "./plugins/writing-plans",
+      "description": "Use when you have a spec or requirements for a multi-step task, before touching code",
+      "category": "metodo"
     },
     {
-      "name": "video",
-      "source": "./plugins/video",
-      "description": "Reels em código (HyperFrames), legenda karaokê, FFmpeg e engenharia reversa de vídeo viral."
+      "name": "verification-before-completion",
+      "source": "./plugins/verification-before-completion",
+      "description": "Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and confirming output before making any success claims; evidence before assertions always",
+      "category": "metodo"
     },
     {
-      "name": "design",
-      "source": "./plugins/design",
-      "description": "Direção de arte, acabamento de UI, guidelines web, logo e as skills de design da Anthropic."
+      "name": "systematic-debugging",
+      "source": "./plugins/systematic-debugging",
+      "description": "Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes",
+      "category": "metodo"
     },
     {
-      "name": "codigo",
-      "source": "./plugins/codigo",
-      "description": "Testar apps no navegador, criar servidores MCP, artifacts complexos, API do Claude e preparo pra entrevista técnica."
+      "name": "karpathy-guidelines",
+      "source": "./plugins/karpathy-guidelines",
+      "description": "Behavioral guidelines to reduce common LLM coding mistakes. Use when writing, reviewing, or refactoring code to avoid overcomplication, make surgical changes, surface assumptions, and define verifiable success criteria.",
+      "category": "metodo"
+    },
+    {
+      "name": "writing-for-agents",
+      "source": "./plugins/writing-for-agents",
+      "description": "Writing documents for agents. Use when creating or editing skills, or modifying AGENTS.md or CLAUDE.md.",
+      "category": "fabrica-de-skills"
+    },
+    {
+      "name": "writing-skills",
+      "source": "./plugins/writing-skills",
+      "description": "Use when creating new skills, editing existing skills, or verifying skills work before deployment",
+      "category": "fabrica-de-skills"
+    },
+    {
+      "name": "skillforge",
+      "source": "./plugins/skillforge",
+      "description": "Use when creating, improving, finding, or auditing agent skills - the user says 'create a skill', 'do I have a skill for X', 'improve the X skill', 'which skill should I use', asks whether a skill exists for a task, or wants to validate, test, evaluate, package, or health-check skills. Also use…",
+      "category": "fabrica-de-skills"
+    },
+    {
+      "name": "book-to-skill",
+      "source": "./plugins/book-to-skill",
+      "description": "Converts books and documents into structured agent skills from local files (PDF, EPUB, DOCX, HTML, Markdown, TXT, RTF, MOBI/AZW) or remote MCP book search (`/book-to-skill search 'Pro Git'`), extracting frameworks, mental models, principles, techniques, and anti-patterns. Use via GitHub Copilot…",
+      "category": "fabrica-de-skills"
+    },
+    {
+      "name": "find-skills",
+      "source": "./plugins/find-skills",
+      "description": "Helps users discover and install agent skills. Use when the user asks to find or install a skill, or asks whether one exists for a task. Skip ordinary how-to questions that need no new capability.",
+      "category": "fabrica-de-skills"
+    },
+    {
+      "name": "write-a-skill",
+      "source": "./plugins/write-a-skill",
+      "description": "[Congelada: removida pelo autor em 17/06/2026] Create a new agent skill with proper structure, progressive disclosure, and bundled resources.",
+      "category": "fabrica-de-skills"
+    },
+    {
+      "name": "designing-workflow-skills",
+      "source": "./plugins/designing-workflow-skills",
+      "description": "[Congelada: removida pelo autor em 31/07/2026] Guides the design and structuring of workflow-based Claude Code skills with multi-step phases, decision trees, subagent delegation, and progressive disclosure. Use when creating skills that involve sequential pipelines, routing patterns, safety gates, task tracking, phased execution, or any…",
+      "category": "fabrica-de-skills"
+    },
+    {
+      "name": "humanizer",
+      "source": "./plugins/humanizer",
+      "description": "Rewrite AI-sounding text so it reads like the writer without changing what it says. Use when editing or reviewing prose for AI tells: not-X-but-Y contrasts, one-line closers, staged openers, forced triads, dashes everywhere, inflated claims, sales language, stock AI words, bold labels, or filler.",
+      "category": "copy-e-marketing"
+    },
+    {
+      "name": "copywriting",
+      "source": "./plugins/copywriting",
+      "description": "When the user wants to write or rewrite page copy (homepage, landing, pricing, feature), or asks which headline, promise, or message to lead with. Diagnoses the input first (blank brief, real voice, or point edit) and changes only what it calls for. Claims must be supportable; a declined claim…",
+      "category": "copy-e-marketing"
+    },
+    {
+      "name": "copy-editing",
+      "source": "./plugins/copy-editing",
+      "description": "When the user wants to edit, tighten, proofread, or refresh existing copy, or asks whether to keep, cut, or change a line in it, without rewriting from scratch. Every edit removes AI tells: 'it's not X, it's Y' reveals, 'no X, no Y, no Z' lists, and sentences that trail into extra comma clauses. A…",
+      "category": "copy-e-marketing"
+    },
+    {
+      "name": "product-marketing",
+      "source": "./plugins/product-marketing",
+      "description": "When the user wants to create or update the product marketing context doc (.agents/product-marketing.md), or asks what belongs in it or whether positioning or ICP is clear enough: product, ICP, positioning, competitors, customer language, brand voice. Use it before other marketing skills on a new…",
+      "category": "copy-e-marketing"
+    },
+    {
+      "name": "offers",
+      "source": "./plugins/offers",
+      "description": "When the user wants to design or improve the offer itself, or asks why it isn't selling or how to add urgency honestly: value stacking, bonuses, guarantees, scarcity, payment plans, upsells. Best for services, courses, coaching, and high-ticket B2B; for self-serve SaaS, read pricing first. For…",
+      "category": "copy-e-marketing"
+    },
+    {
+      "name": "pricing",
+      "source": "./plugins/pricing",
+      "description": "When the user wants to set pricing and packaging, or asks what to charge, whether to raise prices, or how to move existing customers: tiers, value metrics, per-seat vs usage, freemium and trials, willingness to pay, pricing pages. For in-app upgrade screens, see paywalls. For offers on services,…",
+      "category": "copy-e-marketing"
+    },
+    {
+      "name": "cro",
+      "source": "./plugins/cro",
+      "description": "When the user wants more conversions from a page or form, or asks why a page isn't converting, what to change first, or whether to add or remove a field or element: landing and pricing pages, lead forms, or a URL shared for feedback. For signup flows, see signup. For activation, see onboarding.…",
+      "category": "copy-e-marketing"
+    },
+    {
+      "name": "cold-email",
+      "source": "./plugins/cold-email",
+      "description": "When the user wants to write or run B2B cold outbound, or asks whether an opener, reason to reach out, or email works or why nobody replies: cold emails, follow-ups, sending domains, deliverability, LinkedIn, cadences. Send from secondary domains, verify lists first, turn off open tracking, stop…",
+      "category": "copy-e-marketing"
+    },
+    {
+      "name": "prospecting",
+      "source": "./plugins/prospecting",
+      "description": "When the user wants to find and qualify prospects for outbound, or asks who to target first, which signal to prioritize, or where to spot buyers with the problem: buying signals, enrichment, verification, account research. Verify emails before a sequence, never scrape LinkedIn: define audiences in…",
+      "category": "copy-e-marketing"
+    },
+    {
+      "name": "sales-enablement",
+      "source": "./plugins/sales-enablement",
+      "description": "When the user wants sales collateral, or asks what to give a champion or rep, or how to answer an objection or make the case: decks, one-pagers, objection handling, demo scripts, talk tracks, battle cards, proposals, win-loss. For public comparison pages, see competitors. For buyer research, see…",
+      "category": "copy-e-marketing"
+    },
+    {
+      "name": "customer-research",
+      "source": "./plugins/customer-research",
+      "description": "When the user wants to run or synthesize customer research, or asks what customer quotes, reviews, or feedback really mean, what is safe to conclude, and what to ask next: interviews, surveys, voice of customer, personas, JTBD, mining Reddit and reviews. For copy from research, see copywriting.…",
+      "category": "copy-e-marketing"
+    },
+    {
+      "name": "competitors",
+      "source": "./plugins/competitors",
+      "description": "When the user wants to create or audit comparison and alternative pages ('X vs Y', 'X alternative', 'best X alternatives'), or asks what a public page may say about a competitor: page formats, fair claims, and outdated pages. For researching competitors, see competitor-profiling. For internal…",
+      "category": "copy-e-marketing"
+    },
+    {
+      "name": "content-strategy",
+      "source": "./plugins/content-strategy",
+      "description": "When the user wants to plan content, or asks which topic or piece to prioritize, what to write about, or why posts bring no customers: topic clusters, editorial calendars, roadmaps tied to customers and search. For writing pieces, see copywriting. For SEO audits, see seo-audit. For social content,…",
+      "category": "copy-e-marketing"
+    },
+    {
+      "name": "ai-seo",
+      "source": "./plugins/ai-seo",
+      "description": "When the user wants to get cited and recommended in AI answers (ChatGPT, Perplexity, AI Overviews), or asks why AI cites a competitor, which content gets cited, or whether llms.txt or a page format is worth it: AEO, GEO, AI visibility, agent-readable sites. For technical and on-page SEO, see…",
+      "category": "copy-e-marketing"
+    },
+    {
+      "name": "ig-audit",
+      "source": "./plugins/ig-audit",
+      "description": "Post-mortem on what the user has already posted - which reels actually worked, why, and what to stop making. Use when the user pastes their Instagram insights or past posts and asks \"what's working\", \"why did this flop\", \"read my analytics\", \"audit my content\", or wants to know what to do more of.",
+      "category": "instagram"
+    },
+    {
+      "name": "ig-caption",
+      "source": "./plugins/ig-caption",
+      "description": "Write the Instagram caption - the line that survives the \"... more\" cut, the body, the single ask, the search terms and the three hashtags - and lint it before it goes out. Use when the user says \"write the caption\", \"caption this\", \"what do I put in the description\", has a reel or a carousel…",
+      "category": "instagram"
+    },
+    {
+      "name": "ig-carousel",
+      "source": "./plugins/ig-carousel",
+      "description": "Build an Instagram carousel - the cover that earns the swipe, slide-by-slide copy, and the 1080x1350 files to upload. Use when the user says \"carousel\", \"slides\", \"swipe post\", \"turn this into a carousel\", or has a list-shaped or step-shaped idea that would die as a single image.",
+      "category": "instagram"
+    },
+    {
+      "name": "ig-comment",
+      "source": "./plugins/ig-comment",
+      "description": "Write comments on other people's Instagram posts and reels that read as a person with an opinion, not a bot. Use when the user pastes a post or a reel and wants a comment, says \"comment on this\", \"engage with this\", \"what do I say here\", or wants a batch for their daily engagement round.",
+      "category": "instagram"
+    },
+    {
+      "name": "ig-dm",
+      "source": "./plugins/ig-dm",
+      "description": "Write Instagram DMs that get replies - the keyword delivery, the first message to someone who engaged, the collab pitch, and the two follow-ups. Use when the user says \"DM this person\", \"what do I send them\", \"outreach message\", \"how do I follow up\", \"pitch this brand\", or is reaching out to…",
+      "category": "instagram"
+    },
+    {
+      "name": "ig-human",
+      "source": "./plugins/ig-human",
+      "description": "Strip the machine fingerprint out of any draft - em dashes, AI slop words, invisible watermark characters - and score it against a five-check detection panel before it goes out. Use whenever text needs to sound human, when the user says humanize, \"does this sound like AI\", \"remove the em dashes\",…",
+      "category": "instagram"
+    },
+    {
+      "name": "ig-plan",
+      "source": "./plugins/ig-plan",
+      "description": "Build the week on Instagram - what to post, which format, when, and who to engage with. Use when the user says \"plan my week\", \"what should I post\", \"content calendar\", \"I have nothing to post about\", or wants a posting schedule and an engagement list.",
+      "category": "instagram"
+    },
+    {
+      "name": "ig-profile",
+      "source": "./plugins/ig-profile",
+      "description": "Score an Instagram profile out of 100 against a 12-part rubric and rewrite the parts that lose points - name field, bio, link, highlights, pinned three, grid. Use when the user says \"optimize my profile\", \"fix my bio\", \"score my Instagram\", \"why don't people follow me\", or pastes their profile and…",
+      "category": "instagram"
+    },
+    {
+      "name": "ig-reel",
+      "source": "./plugins/ig-reel",
+      "description": "Write an Instagram Reel from a raw idea - hook options off 26 formulas, the spoken script, the on-screen text, and a timed beat sheet - in the user's own voice and scored before they shoot it. Use whenever the user wants a Reel, a short-form video script, a hook, a voiceover, \"make a reel about…",
+      "category": "instagram"
+    },
+    {
+      "name": "ig-reply",
+      "source": "./plugins/ig-reply",
+      "description": "Handle the comments under the user's own reels and posts - draft replies to the ones worth answering, sorted by which ones are. Use when the user pastes their comments, says \"reply to these\", \"handle my comments\", \"someone said X on my reel\", or is dealing with a critic, a hater or a lead in the…",
+      "category": "instagram"
+    },
+    {
+      "name": "ig-repurpose",
+      "source": "./plugins/ig-repurpose",
+      "description": "Turn one long asset - a YouTube video, podcast, livestream, newsletter, blog post or client call - into a week of reels and carousels. Use when the user says \"repurpose this\", \"turn this into reels\", \"I have a video/podcast/ transcript\", \"cut this up\", or pastes something long and wants it on…",
+      "category": "instagram"
+    },
+    {
+      "name": "ig-story",
+      "source": "./plugins/ig-story",
+      "description": "Write the day's Instagram Stories - the frame-by-frame sequence, which stickers to use where, and the one that moves people into the DMs. Use when the user says \"stories\", \"what do I post on my story\", \"story sequence\", \"poll idea\", \"I have nothing to story about\", or wants to sell something…",
+      "category": "instagram"
+    },
+    {
+      "name": "ig-viral",
+      "source": "./plugins/ig-viral",
+      "description": "Go and find the reels that are actually working right now in the user's niche, rank them by how far each beat its own account, name the hook formula each one used, and turn that into a swipe file they can shoot from. Use when the user says \"find viral videos\", \"what's working right now\", \"what are…",
+      "category": "instagram"
+    },
+    {
+      "name": "hyperframes",
+      "source": "./plugins/hyperframes",
+      "description": "Read first to make, edit, animate or render any video with HyperFrames (HTML rendered to video), including launch films, explainers, music videos, charts, maps, vertical clips, title cards, captions and overlays. Holds the render contract, the work loop and what each kind of video needs.",
+      "category": "video"
+    },
+    {
+      "name": "captions-overlay",
+      "source": "./plugins/captions-overlay",
+      "description": "Overlay doctrine for captions in HyperFrames videos — the caption MODEL (drop / rail / embed) and the rule that captions are an OVERLAY composited on top of the film, never a reserved bottom band you shift content up to avoid. Load when adding captions/subtitles to a talking-head or launch video,…",
+      "category": "video"
+    },
+    {
+      "name": "ffmpeg-skill",
+      "source": "./plugins/ffmpeg-skill",
+      "description": "Edits video and sound with one command that checks its own result - cut, join, crossfade, resize, vertical 9:16 that follows a face, captions and subtitle files (from a file or from the speech), text, music, noise and hum removal, loudness, speed, chapters, GIF, thumbnail, smaller files - and…",
+      "category": "video"
+    },
+    {
+      "name": "rea-video",
+      "source": "./plugins/rea-video",
+      "description": "逆向拆解一条视频是怎么做出来的——逐镜头判断实拍 / 影视片段 / AI 生成 / 3D 渲染 / 2D 动画 / 定格动画 / 代码模板渲染 / 录屏截图 / 静态图推拉 / 静帧，以及实拍是否经过 AI 加工（换脸、对口型、风格化），标出后期叠加层（逐句字幕时间轴、花字、标题、贴纸 / GIF / 表情包、画中画）和用户真实素材，拆解人声、背景音乐、音效（卡在哪个画面事件上）与剪辑节奏，并给出可执行的复刻方案（可用 capsule-cinema、ChatCut 等复刻）；也能抓魔术揭秘、反转、高潮、穿帮等特殊时刻，出逐帧图解和慢放。当用户给出参考视频、问\"这条视频怎么做的 / 是不是…",
+      "category": "video"
+    },
+    {
+      "name": "emil-design-eng",
+      "source": "./plugins/emil-design-eng",
+      "description": "Emil Kowalski's design-engineering philosophy for UI polish, component design, animation decisions, and the invisible details that make software feel great. Use when building or reviewing a UI component's interactions and polish (press and hover states, popover origin, tooltip timing, transitions…",
+      "category": "design"
+    },
+    {
+      "name": "web-design-guidelines",
+      "source": "./plugins/web-design-guidelines",
+      "description": "Review UI code for Web Interface Guidelines compliance. Use when asked to \"review my UI\", \"check accessibility\", \"audit design\", \"review UX\", or \"check my site against best practices\".",
+      "category": "design"
+    },
+    {
+      "name": "logo-design",
+      "source": "./plugins/logo-design",
+      "description": "Professional logo and brand-mark design, from brief to production files. Guides discovery and the design brief, concept generation, choosing a mark type (wordmark, monogram, letterform, pictorial, abstract, emblem, mascot, combination), building clean geometric SVG logos, optical refinement,…",
+      "category": "design"
+    },
+    {
+      "name": "canvas-design",
+      "source": "./plugins/canvas-design",
+      "description": "Create beautiful visual art in .png and .pdf documents using design philosophy. You should use this skill when the user asks to create a poster, piece of art, design, or other static piece. Create original visual designs, never copying existing artists' work to avoid copyright violations.",
+      "category": "design"
+    },
+    {
+      "name": "theme-factory",
+      "source": "./plugins/theme-factory",
+      "description": "Toolkit for styling artifacts with a theme. These artifacts can be slides, docs, reportings, HTML landing pages, etc. There are 10 pre-set themes with colors/fonts that you can apply to any artifact that has been creating, or can generate a new theme on-the-fly.",
+      "category": "design"
+    },
+    {
+      "name": "webapp-testing",
+      "source": "./plugins/webapp-testing",
+      "description": "Toolkit for interacting with and testing local web applications using Playwright. Supports verifying frontend functionality, debugging UI behavior, capturing browser screenshots, and viewing browser logs.",
+      "category": "codigo"
+    },
+    {
+      "name": "mcp-builder",
+      "source": "./plugins/mcp-builder",
+      "description": "Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).",
+      "category": "codigo"
+    },
+    {
+      "name": "web-artifacts-builder",
+      "source": "./plugins/web-artifacts-builder",
+      "description": "Suite of tools for creating elaborate, multi-component claude.ai HTML artifacts using modern frontend web technologies (React, Tailwind CSS, shadcn/ui). Use for complex artifacts requiring state management, routing, or shadcn/ui components - not for simple single-file HTML/JSX artifacts.",
+      "category": "codigo"
+    },
+    {
+      "name": "referencia-api",
+      "source": "./plugins/referencia-api",
+      "description": "Reference for the Claude API / Anthropic SDK — model ids, pricing, params, streaming, tool use, MCP, agents, caching, token counting, model migration. TRIGGER — read BEFORE opening the target file; don't skip because it \"looks like a one-liner\" — whenever: the prompt names Claude/Anthropic in any…",
+      "category": "codigo"
+    },
+    {
+      "name": "rederive",
+      "source": "./plugins/rederive",
+      "description": "Teaches a codebase by making the user re-derive its design decisions from first principles through Socratic questions, instead of explaining the code. Works on the user's own repo or any open source repo (local path or git URL). Use when the user runs /rederive, wants to explain a project they…",
+      "category": "codigo"
     },
     {
       "name": "impeccable",

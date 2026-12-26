@@ -1,0 +1,12 @@
+{
+  "name": "ig-caption",
+  "description": "Write the Instagram caption - the line that survives the \"... more\" cut, the body, the single ask, the search terms and the three hashtags - and lint it before it goes out. Use when the user says \"write the caption\", \"caption this\", \"what do I put in the description\", has a reel or a carousel…",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/Jakeschincariol/instagram-agent-skill",
+  "keywords": [
+    "instagram"
+  ]
+}

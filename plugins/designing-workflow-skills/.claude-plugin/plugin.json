@@ -1,0 +1,12 @@
+{
+  "name": "designing-workflow-skills",
+  "description": "[Congelada: removida pelo autor em 31/07/2026] Guides the design and structuring of workflow-based Claude Code skills with multi-step phases, decision trees, subagent delegation, and progressive disclosure. Use when creating skills that involve sequential pipelines, routing patterns, safety gates, task tracking, phased execution, or any…",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/trailofbits/skills",
+  "keywords": [
+    "fabrica-de-skills"
+  ]
+}

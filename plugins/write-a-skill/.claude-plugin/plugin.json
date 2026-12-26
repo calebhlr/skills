@@ -1,0 +1,12 @@
+{
+  "name": "write-a-skill",
+  "description": "[Congelada: removida pelo autor em 17/06/2026] Create a new agent skill with proper structure, progressive disclosure, and bundled resources.",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/mattpocock/skills",
+  "keywords": [
+    "fabrica-de-skills"
+  ]
+}

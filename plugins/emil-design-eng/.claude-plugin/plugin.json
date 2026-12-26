@@ -1,0 +1,12 @@
+{
+  "name": "emil-design-eng",
+  "description": "Emil Kowalski's design-engineering philosophy for UI polish, component design, animation decisions, and the invisible details that make software feel great. Use when building or reviewing a UI component's interactions and polish (press and hover states, popover origin, tooltip timing, transitions…",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/emilkowalski/skills",
+  "keywords": [
+    "design"
+  ]
+}

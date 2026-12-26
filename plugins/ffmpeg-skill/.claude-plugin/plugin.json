@@ -1,0 +1,12 @@
+{
+  "name": "ffmpeg-skill",
+  "description": "Edits video and sound with one command that checks its own result - cut, join, crossfade, resize, vertical 9:16 that follows a face, captions and subtitle files (from a file or from the speech), text, music, noise and hum removal, loudness, speed, chapters, GIF, thumbnail, smaller files - and…",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/kajisho5/ffmpeg-skill",
+  "keywords": [
+    "video"
+  ]
+}

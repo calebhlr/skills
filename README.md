@@ -17,18 +17,18 @@ Para receber as atualizações sozinho, abra `/plugin` > Marketplaces > caleb-sk
 
 ## Plugins
 
-| Plugin | Skills |
+Cada skill é um plugin próprio, então dá pra ligar uma por uma. A categoria aparece como `category` no marketplace.
+
+| Categoria | Plugins |
 |---|---|
 | metodo | grill-me, grill-with-docs, handoff, writing-plans, verification-before-completion, systematic-debugging, karpathy-guidelines |
 | fabrica-de-skills | writing-for-agents, writing-skills, skillforge, book-to-skill, find-skills, write-a-skill\*, designing-workflow-skills\* |
 | copy-e-marketing | humanizer, copywriting, copy-editing, product-marketing, offers, pricing, cro, cold-email, prospecting, sales-enablement, customer-research, competitors, content-strategy, ai-seo |
 | instagram | ig-audit, ig-caption, ig-carousel, ig-comment, ig-dm, ig-human, ig-plan, ig-profile, ig-reel, ig-reply, ig-repurpose, ig-story, ig-viral |
 | video | hyperframes, captions-overlay, ffmpeg-skill, rea-video |
-| design | emil-design-eng, web-design-guidelines, logo-design, canvas-design, brand-guidelines, theme-factory |
-| codigo | webapp-testing, mcp-builder, web-artifacts-builder, claude-api, rederive |
-| impeccable | plugin inteiro do pbakaus/impeccable |
-| paid-ads | plugin inteiro do AgriciDaniel/claude-ads (ads, ads-dna, ads-meta e mais 30) |
-| code-improver | plugin da Trail of Bits com a skill-improver. Só no Claude Code, precisa do plugin-dev |
+| design | emil-design-eng, web-design-guidelines, logo-design, canvas-design, theme-factory |
+| codigo | webapp-testing, mcp-builder, web-artifacts-builder, referencia-api, rederive |
+| plugin inteiro | impeccable, paid-ads (ads, ads-dna, ads-meta e mais 30), code-improver (skill-improver, só no Claude Code) |
 
 \* Congeladas: o autor apagou a skill do repositório, então ela fica fixa na última versão publicada.
 

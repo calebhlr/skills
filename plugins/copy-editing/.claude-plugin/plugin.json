@@ -1,0 +1,12 @@
+{
+  "name": "copy-editing",
+  "description": "When the user wants to edit, tighten, proofread, or refresh existing copy, or asks whether to keep, cut, or change a line in it, without rewriting from scratch. Every edit removes AI tells: 'it's not X, it's Y' reveals, 'no X, no Y, no Z' lists, and sentences that trail into extra comma clauses. A…",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/coreyhaines31/marketingskills",
+  "keywords": [
+    "copy-e-marketing"
+  ]
+}

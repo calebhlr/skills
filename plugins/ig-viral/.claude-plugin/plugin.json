@@ -1,0 +1,12 @@
+{
+  "name": "ig-viral",
+  "description": "Go and find the reels that are actually working right now in the user's niche, rank them by how far each beat its own account, name the hook formula each one used, and turn that into a swipe file they can shoot from. Use when the user says \"find viral videos\", \"what's working right now\", \"what are…",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/Jakeschincariol/instagram-agent-skill",
+  "keywords": [
+    "instagram"
+  ]
+}

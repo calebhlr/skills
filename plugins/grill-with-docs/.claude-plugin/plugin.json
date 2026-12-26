@@ -1,0 +1,12 @@
+{
+  "name": "grill-with-docs",
+  "description": "A relentless interview to sharpen a plan or design, which also creates docs (ADR's and glossary) as we go.",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/mattpocock/skills",
+  "keywords": [
+    "metodo"
+  ]
+}

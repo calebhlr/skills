@@ -1,0 +1,12 @@
+{
+  "name": "handoff",
+  "description": "Compact the current conversation into a handoff document for another agent to pick up.",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/mattpocock/skills",
+  "keywords": [
+    "metodo"
+  ]
+}

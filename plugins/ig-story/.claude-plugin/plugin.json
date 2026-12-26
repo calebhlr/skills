@@ -1,0 +1,12 @@
+{
+  "name": "ig-story",
+  "description": "Write the day's Instagram Stories - the frame-by-frame sequence, which stickers to use where, and the one that moves people into the DMs. Use when the user says \"stories\", \"what do I post on my story\", \"story sequence\", \"poll idea\", \"I have nothing to story about\", or wants to sell something…",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/Jakeschincariol/instagram-agent-skill",
+  "keywords": [
+    "instagram"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "cold-email",
+  "description": "When the user wants to write or run B2B cold outbound, or asks whether an opener, reason to reach out, or email works or why nobody replies: cold emails, follow-ups, sending domains, deliverability, LinkedIn, cadences. Send from secondary domains, verify lists first, turn off open tracking, stop…",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/coreyhaines31/marketingskills",
+  "keywords": [
+    "copy-e-marketing"
+  ]
+}

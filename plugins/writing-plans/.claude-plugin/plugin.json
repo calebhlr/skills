@@ -1,0 +1,12 @@
+{
+  "name": "writing-plans",
+  "description": "Use when you have a spec or requirements for a multi-step task, before touching code",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/obra/superpowers",
+  "keywords": [
+    "metodo"
+  ]
+}

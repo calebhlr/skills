@@ -81,6 +81,31 @@ def add_license(repo_dir: Path, dst: Path, name: str | None):
             return
 
 
+def skill_description(skill_md: Path, limit: int = 300) -> str:
+    """Lê a description do frontmatter da skill (uma linha ou bloco > / |)."""
+    lines = skill_md.read_text(encoding="utf-8", errors="replace").splitlines()
+    if not lines or lines[0].strip() != "---":
+        return ""
+    out, grab = [], False
+    for line in lines[1:]:
+        if line.strip() == "---":
+            break
+        if line.startswith("description:"):
+            value = line.split(":", 1)[1].strip()
+            if value in (">", "|", ">-", "|-", ""):
+                grab = True
+                continue
+            out.append(value.strip("'\""))
+            break
+        if grab:
+            if line.startswith((" ", "\t")):
+                out.append(line.strip())
+            else:
+                break
+    text = " ".join(out)
+    return text if len(text) <= limit else text[: limit - 1].rsplit(" ", 1)[0] + "…"
+
+
 def write_json(path: Path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -99,11 +124,8 @@ def main():
     entries = []
     lock = {}
 
+    rename = cfg.get("plugin_names", {})
     for pack in cfg["packs"]:
-        pdir = PLUGINS / pack["name"]
-        keep.add(pack["name"])
-        if (pdir / "skills").exists():
-            shutil.rmtree(pdir / "skills")
         for item in pack["skills"]:
             repo_dir = fetch(cache, item["repo"], item.get("sha"))
             sources = sorted(p for p in repo_dir.glob(item["path"]) if (p / "SKILL.md").exists()) \
@@ -112,19 +134,31 @@ def main():
                 if not (src / "SKILL.md").exists():
                     sys.exit(f"ERRO: sem SKILL.md em {item['repo']}/{item['path']}")
                 name = item.get("name") if len(sources) == 1 and item.get("name") else src.name
+                plugin = rename.get(name, name)
+                if plugin in keep:
+                    sys.exit(f"ERRO: nome de plugin repetido: {plugin}")
+                keep.add(plugin)
+                pdir = PLUGINS / plugin
+                if pdir.exists():
+                    shutil.rmtree(pdir)
                 dst = pdir / "skills" / name
                 copy_tree(src, dst, item.get("include"), item.get("exclude"))
                 add_license(repo_dir, dst, item.get("extra_license"))
                 if item.get("license_note"):
                     (dst / "LICENSE-NOTE.md").write_text(
                         f"Licença: {item['license_note']}.\nOrigem: https://github.com/{item['repo']}\n", encoding="utf-8")
-                lock[f"{pack['name']}/{name}"] = {
-                    "repo": item["repo"], "path": src.relative_to(repo_dir).as_posix(),
+                desc = skill_description(dst / "SKILL.md")
+                if item.get("frozen"):
+                    desc = f"[Congelada: {item['frozen']}] {desc}"
+                write_json(pdir / ".claude-plugin" / "plugin.json", {
+                    "name": plugin, "description": desc, "author": owner,
+                    "repository": f"https://github.com/{item['repo']}", "keywords": [pack["name"]]})
+                entries.append({"name": plugin, "source": f"./plugins/{plugin}", "description": desc,
+                                "category": pack["name"]})
+                lock[plugin] = {
+                    "pack": pack["name"], "repo": item["repo"], "path": src.relative_to(repo_dir).as_posix(),
                     **({"commit": item["sha"], "frozen": item["frozen"]} if "sha" in item else {}),
                 }
-        write_json(pdir / ".claude-plugin" / "plugin.json",
-                   {"name": pack["name"], "description": pack["description"], "author": owner})
-        entries.append({"name": pack["name"], "source": f"./plugins/{pack['name']}", "description": pack["description"]})
 
     for plug in cfg.get("plugins", []):
         repo_dir = fetch(cache, plug["repo"], plug.get("sha"))
@@ -143,7 +177,8 @@ def main():
                 data.pop(key, None)
             write_json(manifest, data)
         lock[plug["name"]] = {"repo": plug["repo"], "path": plug["path"]}
-        entries.append({"name": plug["name"], "source": f"./plugins/{plug['name']}", "description": plug["description"]})
+        entries.append({"name": plug["name"], "source": f"./plugins/{plug['name']}", "description": plug["description"],
+                        **({"category": plug["category"]} if "category" in plug else {})})
 
     for ext in cfg.get("external", []):
         entries.append({k: ext[k] for k in ("name", "source", "description", "skills") if k in ext})
