@@ -1,13 +1,22 @@
-import { lockedReferenceImages } from '../../shared/canvas-inputs.ts';
-import { NodeValidationError } from '../../shared/node-validation.ts';
+import { lockedReferenceImages, plannedImagePaths } from '../../shared/canvas-inputs.ts';
+import { getOrderedIncomingEntries } from '../../shared/media-refs.ts';
+import { NodeValidationError, validateCanvasNodeInputs } from '../../shared/node-validation.ts';
 import type { CanvasDocument, CanvasNode, StoryEntity } from '../../shared/types.ts';
 import { ImageLimitError } from '../providers/errors.ts';
 
-const limitCodes = new Set(['video_ref_unsupported', 'video_ref_single_image', 'video_frame_reference_conflict']);
+const limitCodes = new Set(['video_ref_unsupported', 'video_ref_single_image', 'video_ref_slot_limit', 'video_frame_reference_conflict']);
 
-/** Errors that no retry or upstream result can clear, because the model never accepts this many images. */
-export const isImageLimit = (error: unknown): error is Error => error instanceof ImageLimitError ||
-  (error instanceof NodeValidationError && limitCodes.has(error.code ?? ''));
+/** Only block work when no retry or upstream result can clear the image limit. */
+export function isImageLimit(error: unknown, canvas: CanvasDocument, node: CanvasNode, planned: ReadonlySet<string>): error is Error {
+  if (error instanceof ImageLimitError) return true;
+  if (!(error instanceof NodeValidationError)) return false;
+  if (limitCodes.has(error.code ?? '')) return true;
+  // Media validation runs first. A missing file can hide a frame conflict even between single-image generators.
+  if (!error.code?.startsWith('media_input_')) return false;
+  if (error.code !== 'media_input_missing' && !getOrderedIncomingEntries(canvas, node.id).some(({ source }) =>
+    planned.has(source.id) && plannedImagePaths(source).length > 1)) return false;
+  return validateCanvasNodeInputs(canvas, node, { plannedUpstreamNodeIds: planned })?.code === 'video_frame_reference_conflict';
+}
 
 /**
  * Work can be skipped only when wires are the only dependencies. Locked character images reach other nodes

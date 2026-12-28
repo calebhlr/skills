@@ -6,6 +6,7 @@ import { localVideoJobState } from './local-video-job.ts';
 import { builtInVideoInputs } from './local-video-models.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { ProviderConfig, ProviderTestResult } from '../../shared/types.ts';
+import { fetchLocalOutput } from './local-output-download.ts';
 import { readDirectVideoOutputs, readLocalVideoDownload, type LocalVideoJob } from './local-video-output.ts';
 import { buildProviderConnectionFailure, extractSafeEndpointTarget } from '../../shared/provider-errors.ts';
 
@@ -362,7 +363,7 @@ export async function generateViaTelaVideo(
     // A final poll can return a terminal state just as the wait budget expires.
     const state = localVideoJobState('Tela', job.status, phase);
     if (state !== 'pending') {
-      const outputs = await readDirectVideoOutputs(job, 'Tela', rootUrl, opts.signal, (url, sameOrigin) => fetch(url, {
+      const outputs = await readDirectVideoOutputs(job, 'Tela', rootUrl, opts.signal, (url, sameOrigin) => fetchLocalOutput(url, {
         headers: buildHeaders(sameOrigin ? opts.apiKey : undefined),
         signal: withTimeout(opts.signal, 120_000),
       }));
@@ -377,7 +378,7 @@ export async function generateViaTelaVideo(
     if (state === 'completed') {
       opts.signal?.throwIfAborted();
       const contentUrl = `${videosUrl}/${encodeURIComponent(jobId)}/content`;
-      const contentRes = await fetch(contentUrl, {
+      const contentRes = await fetchLocalOutput(contentUrl, {
         method: 'GET',
         headers: buildHeaders(opts.apiKey),
         signal: withTimeout(opts.signal, 120_000),
