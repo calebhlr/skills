@@ -349,14 +349,6 @@ export function McpView() {
   };
 
   const endpointUrl = mcpConfig?.endpoint ?? DEFAULT_MCP_URL;
-  const endpointPort = useMemo(() => {
-    try {
-      const parsed = new URL(endpointUrl);
-      return parsed.port || (parsed.protocol === 'https:' ? '443' : '80');
-    } catch {
-      return String(DEFAULT_OPENTV_PORT);
-    }
-  }, [endpointUrl]);
   const stdioCmd = mcpConfig?.stdioCommand ?? 'npm run mcp --silent';
   const timeoutSec = mcpConfig?.recommendedTimeoutSec ?? 1200;
 
@@ -465,6 +457,13 @@ export function McpView() {
   }, [refreshMcpConfig, refreshAgents]);
 
   const activeClient = sortedClients.find((c) => c.id === activeClientId) ?? sortedClients[0];
+  const clientEndpoint = activeClient?.httpEndpoint ?? endpointUrl;
+  const endpointPort = useMemo(() => {
+    try {
+      const parsed = new URL(clientEndpoint);
+      return parsed.port || (parsed.protocol === 'https:' ? '443' : '80');
+    } catch { return String(DEFAULT_OPENTV_PORT); }
+  }, [clientEndpoint]);
   const activeConn = activeClient?.connection;
   const activeConnStatus = activeConn?.status ?? 'not_installed';
   const SetupIcon = activeConnStatus === 'outdated'
@@ -536,18 +535,14 @@ export function McpView() {
       const verified = res.verification?.ok;
       const target = res.setup.configFile ?? res.setup.launcherPath;
       const isHandoff = res.setup.registrationMode === 'agent-handoff';
+      const message = verified === false
+        ? `${t.plugins.verifyFailed}: ${res.verification?.error || res.verification?.target || res.setup.endpoint}`
+        : isZh
+          ? isHandoff ? `已准备好启动器，请复制下方配置粘贴到 ${client.name}。` : `已连接到 ${client.name}（写入 ${target}），重启后即可使用。`
+          : isHandoff ? `Launcher ready. Paste the config below into ${client.name}.` : `Connected ${client.name} (${target}). Restart ${client.name} to activate.`;
       setHostInstallStatus((prev) => ({
         ...prev,
-        [statusKey]: {
-          ok: res.setup.ok && verified !== false,
-          message: isZh
-            ? isHandoff
-              ? `已准备好启动器，请复制下方配置粘贴到 ${client.name}。`
-              : `已连接到 ${client.name}（写入 ${target}），重启后即可使用。`
-            : isHandoff
-              ? `Launcher ready. Paste the config below into ${client.name}.`
-              : `Connected ${client.name} (${target}). Restart ${client.name} to activate.`,
-        },
+        [statusKey]: { ok: res.setup.ok && verified !== false, message },
       }));
       await refreshMcpConfig();
     } catch (error) {
@@ -1330,7 +1325,7 @@ export function McpView() {
                       <div>
                         <div className="otv-mcp-field-label">{t.plugins.mcpEndpoint}</div>
                         <div className="otv-kv-copy">
-                          <code title={endpointUrl}>{endpointUrl}</code>
+                          <code title={clientEndpoint}>{clientEndpoint}</code>
                           <Button
                             type="button"
                             variant="outline"

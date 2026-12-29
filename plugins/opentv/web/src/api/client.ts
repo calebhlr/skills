@@ -1,5 +1,5 @@
 import type { TemplateInput } from '@shared/canvas-groups';
-import { normalizeProjectList, type ProjectListResponse } from '@shared/project-list';
+import { normalizeProjectList } from '@shared/project-list';
 import type { CreateSessionInput, UpdateAgentSessionPatch } from '@shared/agent-session-utils';
 import type { Locale } from '../i18n/locale';
 import type { StitchOptions } from './stitch-options';
@@ -108,11 +108,7 @@ export interface HealthResponse {
 }
 
 export type McpHostConnectionStatus =
-  | 'connected'
-  | 'outdated'
-  | 'not_installed'
-  | 'external_conflict'
-  | 'handoff_ready';
+  | 'connected' | 'outdated' | 'not_installed' | 'external_conflict' | 'handoff_ready';
 
 export interface McpHostStatusSummary {
   host: string;
@@ -145,6 +141,7 @@ export interface McpClientConfig {
   configText: string;
   stdioConfigText?: string;
   httpConfigText?: string;
+  httpEndpoint?: string;
   pathHint?: string;
   setupCommand?: string;
   stdioSetupCommand?: string;
@@ -353,8 +350,8 @@ export const api = {
     return request<HealthResponse>('/health');
   },
 
-  async listProjects() {
-    return normalizeProjectList(await request<ProjectListResponse>('/projects'));
+  async listProjects(includeDraftScope = false) {
+    return normalizeProjectList(await request('/projects', includeDraftScope ? { headers: draftScopeHeaders, cache: 'no-store' } : undefined));
   },
 
   async createProject(input: {
@@ -492,13 +489,13 @@ export const api = {
     return unwrap<CanvasDocument>(data, 'canvas');
   },
 
-  async saveCanvas(projectId: string, canvas: CanvasDocument, clientSaveId?: string): Promise<CanvasDocument> {
+  async saveCanvas(projectId: string, canvas: CanvasDocument, clientSaveId?: string, historyRestore?: boolean): Promise<CanvasDocument> {
     const data = await request<unknown>(
       `/projects/${encodeURIComponent(projectId)}/canvases/${encodeURIComponent(canvas.id)}`,
       {
         method: 'PUT',
         signal: AbortSignal.timeout(6000),
-        body: JSON.stringify({ ...canvas, expectedRevision: canvas.revision, clientSaveId, preserveLipsyncConflicts: true }),
+        body: JSON.stringify({ ...canvas, expectedRevision: canvas.revision, clientSaveId, historyRestore, preserveLipsyncConflicts: true }),
       },
     );
     return unwrap<CanvasDocument>(data, 'canvas');

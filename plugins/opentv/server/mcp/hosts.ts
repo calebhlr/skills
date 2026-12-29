@@ -1,5 +1,8 @@
 import { BRAND, MAC_APP_NAME } from '../../shared/brand.ts';
+import { normalizeMcpEndpoint, resolveSetupEndpoint } from './endpoint.ts';
 import { authorization, isStudioEndpoint, sessionProfile, type McpSession } from './session.ts';
+import { clientEndpoints, type InspectMcpHostsResult, type McpHostStatusSummary } from './client-settings.ts';
+export type { InspectMcpHostsResult, McpHostConnectionStatus, McpHostStatusSummary } from './client-settings.ts';
 import { SwitchError } from '../agent-models/error.ts';
 import { isLegacyMacHelper, macHelperNames } from '../../shared/mac-helpers.ts';
 import { decode, hash, readBytes, withConfigLock } from '../agent-models/engine/io.ts';
@@ -215,6 +218,8 @@ export interface HostInstallRecord {
   written?: string;
   entryHash?: string;
   desktopEndpoint?: McpSession['profile'] | 'custom';
+  /** Somebody named the endpoint. Older records say 'custom' for automatic ports too. */
+  chosenEndpoint?: true;
   restoreEntry?: boolean;
   transport: 'stdio' | 'http';
   configFile?: string;
@@ -257,6 +262,7 @@ function normalizeHostList(value: unknown): string[] {
 
 export interface SetupMcpHostOptions {
   session?: McpSession;
+  studioEndpoint?: string;
   host: string;
   transport?: 'stdio' | 'http';
   endpoint?: string;
@@ -286,6 +292,7 @@ export interface SetupMcpHostResult {
   serverName: string;
   launcherPath: string;
   endpoint: string;
+  updatedAt?: string;
   configFile?: string;
   skillsDirectory?: string;
   installedSkills: string[];
@@ -665,7 +672,7 @@ export async function setupMcpHost(options: SetupMcpHostOptions): Promise<SetupM
 
 async function setupMcpHostUnlocked(
   options: SetupMcpHostOptions,
-  internalOpts: { expectedEntry?: string; sync?: boolean; auto?: boolean; repair?: boolean; sharedSkills?: boolean; skipConflicts?: Set<string> } = {},
+  internalOpts: { expectedEntry?: string; adopt?: boolean; sync?: boolean; auto?: boolean; repair?: boolean; sharedSkills?: boolean; skipConflicts?: Set<string> } = {},
 ): Promise<SetupMcpHostResult> {
   const env = options.env ?? process.env;
   const host = normalizeMcpHost(options.host);
@@ -688,19 +695,11 @@ async function setupMcpHostUnlocked(
 
   const repoRoot = path.resolve(options.repoRoot ?? OPENTV_REPO_ROOT);
   const home = path.resolve(options.home ?? resolveOpenTvHome(env));
-  const endpoint = (options.endpoint?.trim() || options.session?.endpoint || defaultHttpEndpoint).replace(/\/+$/, '');
-  const launcherPath = path.join(home, 'run-mcp.mjs');
-  const statePath = path.join(home, 'install-state.json');
-  const dryRun = Boolean(options.dryRun);
-  const force = Boolean(options.force);
-  const platform = options.platform ?? process.platform;
-  const execPath = options.execPath ?? process.execPath;
+  const launcherPath = path.join(home, 'run-mcp.mjs'), statePath = path.join(home, 'install-state.json');
+  const dryRun = Boolean(options.dryRun), force = Boolean(options.force);
+  const platform = options.platform ?? process.platform, execPath = options.execPath ?? process.execPath;
   const appVersion = options.appVersion ?? OPENTV_INSTALLER_APP_VERSION;
   const notes: string[] = [];
-  if (transportMode === 'http' && endpoint === options.session?.endpoint && (options.launcherOnly || !isSupportedMcpHost(host))) {
-    transportMode = 'stdio';
-    notes.push('Use the managed stdio launcher so this host can reconnect without copying a session bearer.');
-  }
 
   if (!dryRun && !force && isMacAppTranslocated({ platform, execPath, repoRoot, env })) {
     throw new McpSetupError(
@@ -710,12 +709,26 @@ async function setupMcpHostUnlocked(
     );
   }
 
-  const transportConfig: Transport = transportMode === 'http' ? { type: 'http', url: endpoint }
-    : stdioTransport(launcherPath, options.nodeBinary, env, platform, execPath);
-
   const tx = new InstallTransaction(home);
   const { before: stateBytes, state } = await installerState(statePath);
   const saved = state?.hosts[host];
+  const { endpoint, chosen } = resolveSetupEndpoint({
+    transport: transportMode, endpoint: options.endpoint, studioEndpoint: options.studioEndpoint,
+    sessionEndpoint: options.session?.endpoint, defaultEndpoint: defaultHttpEndpoint, saved,
+  });
+  if (transportMode === 'http' && !chosen && endpoint === options.session?.endpoint && (options.launcherOnly || !isSupportedMcpHost(host))) {
+    transportMode = 'stdio';
+    notes.push('Use the managed stdio launcher so this host can reconnect without copying a session bearer.');
+  }
+  if (!isSupportedMcpHost(host) && !options.launcherOnly) {
+    if (options.home) notes.push('Start Studio with OPENTV_HOME set to the same --home directory.');
+    if (transportMode === 'http' && chosen) notes.push('If Studio shows a different address, use agentRegistration.transport.url from this setup.');
+    else if (transportMode === 'stdio' && options.home) notes.push('If Studio shows a different launcher, use command, args and optional env from agentRegistration.transport.');
+  }
+
+  const transportConfig: Transport = transportMode === 'http' ? { type: 'http', url: endpoint }
+    : stdioTransport(launcherPath, options.nodeBinary, env, platform, execPath);
+
   const projects = managedProjects(env, options);
   const launcher = managedLauncherForRuntime(repoRoot, projects, env, appVersion);
   const skillsDirectory = options.installSkills
@@ -727,8 +740,10 @@ async function setupMcpHostUnlocked(
   const changes: Change[] = [];
   const now = new Date().toISOString();
   const record: HostInstallRecord = { transport: transportMode, skillsDirectory, launcherPath, endpoint, updatedAt: now };
-  if (transportMode === 'http') record.desktopEndpoint = !options.endpoint || endpoint === options.session?.endpoint
-    ? sessionProfile(options.session, env) : 'custom';
+  if (transportMode === 'http') {
+    record.desktopEndpoint = chosen ? 'custom' : sessionProfile(options.session, env);
+    if (chosen && !internalOpts.adopt) record.chosenEndpoint = true;
+  }
   let configFile: string | undefined;
   if (!options.launcherOnly && isSupportedMcpHost(host)) {
     configFile = path.resolve(options.configFile ?? saved?.configFile ?? defaultHostConfigPath(host, env, platform));
@@ -772,15 +787,12 @@ async function setupMcpHostUnlocked(
       : `No dedicated config adapter for "${host}". Choose your client in Studio /mcp-hub or map agentRegistration.transport to its MCP settings. Verify opentv_list_projects in the client.`);
   }
 
+  const preserved = Boolean(options.launcherOnly && (isSupportedMcpHost(host) || saved));
   if (!dryRun) {
     const hosts = { ...state?.hosts };
     const prepared = new Set(state?.preparedHosts);
-    if (options.launcherOnly && isSupportedMcpHost(host)) {
-      prepared.add(host);
-    } else {
-      hosts[host] = record;
-      prepared.delete(host);
-    }
+    if (preserved) prepared.add(host);
+    else { hosts[host] = record; prepared.delete(host); }
     const auto = new Set(state?.autoConnectedHosts);
     if (internalOpts.auto) auto.add(host);
     const nextState: OpenTvInstallState = {
@@ -800,49 +812,11 @@ async function setupMcpHostUnlocked(
   }
   return {
     ok: true, host, adapter: isSupportedMcpHost(host) ? host : 'generic', transport: transportMode, dryRun,
-    serverName: MCP_SERVER_NAME, launcherPath, endpoint, configFile, skillsDirectory,
+    serverName: MCP_SERVER_NAME, launcherPath, endpoint, updatedAt: preserved ? saved?.updatedAt : record.updatedAt, configFile, skillsDirectory,
     installedSkills: plan.map(p => p.skillName), registrationMode: configFile ? 'managed-file' : 'agent-handoff',
     transportConfig, notes,
     ...(!configFile ? { agentRegistration: { serverName: MCP_SERVER_NAME, transport: transportConfig, skillsDirectory } } : {}),
   };
-}
-
-export type McpHostConnectionStatus =
-  | 'connected'
-  | 'outdated'
-  | 'not_installed'
-  | 'external_conflict'
-  | 'handoff_ready';
-
-export interface McpHostStatusSummary {
-  host: string;
-  status: McpHostConnectionStatus;
-  transport?: 'stdio' | 'http';
-  configFile?: string;
-  configExists: boolean;
-  skillsDirectory?: string;
-  installedSkills: string[];
-  availableSkills: string[];
-  skillsUpToDate: boolean;
-  launcherUpToDate: boolean;
-  autoConnected?: boolean;
-  dismissed?: boolean;
-  updatedAt?: string;
-  reason?: string;
-}
-
-export interface InspectMcpHostsResult {
-  translocated: boolean;
-  launcherPath: string;
-  launcherExists: boolean;
-  launcherUpToDate: boolean;
-  availableSkills: string[];
-  appVersion: string;
-  lastSyncedAt?: string;
-  lastAutoConnectAt?: string;
-  autoConnectedHosts: string[];
-  dismissedHosts: string[];
-  hosts: Record<string, McpHostStatusSummary>;
 }
 
 interface ParsedHostEntry {
@@ -1046,7 +1020,12 @@ export async function inspectMcpHostStatuses(options: {
       }
     } else if (entry.transport === 'http') {
       const normalizedUrl = (entry.url ?? '').replace(/\/+$/, '');
-      if (session) {
+      const chosenUrl = saved?.transport === 'http' && saved.chosenEndpoint ? normalizeMcpEndpoint(saved.endpoint) : undefined;
+      if (chosenUrl) {
+        if (fingerprint(entry.raw) !== fingerprint(hostEntry(host, { type: 'http', url: chosenUrl }, session))) {
+          reasons.push(session && chosenUrl === session.endpoint ? 'HTTP session authorization or address is stale.' : 'Configured HTTP endpoint differs from the saved address.');
+        }
+      } else if (session) {
         const expected = hostEntry(host, { type: 'http', url: session.endpoint }, session);
         if (fingerprint(entry.raw) !== fingerprint(expected)) reasons.push('HTTP session authorization or address is stale.');
       } else if (normalizedUrl && normalizedUrl !== endpoint && normalizedUrl !== defaultHttpEndpoint) {
@@ -1110,6 +1089,7 @@ export async function inspectMcpHostStatuses(options: {
     autoConnectedHosts,
     dismissedHosts,
     hosts,
+    clientEndpoints: rawState?.managedBy === OPENTV_INSTALLER_OWNER ? clientEndpoints(savedHosts, hosts) : {},
   };
 }
 
@@ -1991,7 +1971,7 @@ async function bootstrapDetectedMcpHostsUnlocked(
       const result = await setupMcpHostUnlocked({
         host, transport: hostTransport, session: options.session, endpoint: hostEndpoint, repoRoot, home, projectsDir, configFile,
         skillsDirectory, installSkills, dryRun, nodeBinary: options.nodeBinary, appVersion, platform, execPath, env,
-      }, { auto: !existing.present, expectedEntry: fingerprint(existing.present ? existing.raw : undefined),
+      }, { adopt: true, auto: !existing.present, expectedEntry: fingerprint(existing.present ? existing.raw : undefined),
         sharedSkills, skipConflicts: skippedSkills });
       if (skillsDirectory) installedDirs.add(skillDirectoryKey(skillsDirectory));
       connectedHosts.push(host);
