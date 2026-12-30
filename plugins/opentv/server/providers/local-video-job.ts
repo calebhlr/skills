@@ -1,4 +1,3 @@
-import { knownFailure } from './errors.ts';
 import { localFailure } from './local-diagnostics.ts';
 
 // Tela and SGLang can return a synchronous result or a job to poll on the same route.
@@ -15,7 +14,7 @@ export function localVideoJobState(engine: 'Tela' | 'SGLang', raw: unknown, phas
     case 'canceled': {
       // Job bodies may include prompts, signed URLs or inline video data.
       const reason = status === 'error' ? 'failed' : status === 'canceled' ? 'cancelled' : status;
-      throw knownFailure(localFailure(new Error(`${engine} video job ${reason}. Check the local server logs.`), 'backend_response'), 'process');
+      throw localFailure(new Error(`${engine} video job ${reason}. Check the local server logs.`), 'backend_response');
     }
     case 'completed':
     case 'succeeded':

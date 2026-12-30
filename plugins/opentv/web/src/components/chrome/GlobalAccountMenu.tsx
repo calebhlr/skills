@@ -28,8 +28,7 @@ import { canOpenPricingPage } from '../billing/Billing';
 import { ConfirmBillingWorkspace } from '../common/ConfirmBillingWorkspace';
 import { HostedBillingSummary } from '../common/HostedBillingSummary';
 import { SelectDropdown } from '../common/SelectDropdown';
-import { LazyStyle } from '../common/LazyStyle';
-import accountMenuCss from './global-account-menu.css?inline';
+import './global-account-menu.css';
 
 export function GlobalAccountMenu() {
   const t = useI18n();
@@ -114,7 +113,6 @@ export function GlobalAccountMenu() {
 
   return (
     <div className="otv-row1-account-group" data-testid="global-account-menu">
-      <LazyStyle id="global-account-menu" css={accountMenuCss} />
       {(!standalone || pricing) && <Button
         type="button"
         variant="ghost"

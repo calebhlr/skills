@@ -1000,9 +1000,9 @@ const SPECIALIZED_MEDIA_MODES = new Set([
 type ProviderSelectionInfo = Pick<ProviderConfig, 'kind' | 'enabled' | 'hasApiKey'> &
   Partial<Pick<ProviderConfig, 'id' | 'apiKey' | 'baseUrl'>>;
 
-export function hasCredentialedNonAtlasProvider(
+function hasCredentialedNonAtlasProvider(
   model: ModelDescriptor,
-  providers: readonly ProviderSelectionInfo[],
+  providers: ProviderSelectionInfo[],
 ): boolean {
   if (model.providerKind === 'opendesign-account' || model.providerKind === 'atlascloud') {
     return false;

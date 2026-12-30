@@ -15,9 +15,7 @@ from the JSON file.
 
 ## Input
 
-Start with [product-analytics.dataflow.json](../../examples/product-analytics.dataflow.json) for a complete input.
-The JSON below is a **structural skeleton**. The empty arrays are placeholders
-and this snippet will fail validation as written. Supply at least two stages and two nodes. Give each flow carrying a `payload` a unique `id`.
+Data-flow JSON files must set:
 
 ```json
 {
@@ -34,6 +32,9 @@ and this snippet will fail validation as written. Supply at least two stages and
   "cards": []
 }
 ```
+
+A complete worked example lives at
+`archify/examples/product-analytics.dataflow.json`.
 
 The schema lives at:
 

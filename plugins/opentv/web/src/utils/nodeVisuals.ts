@@ -16,7 +16,6 @@ export interface MediaPreviewPayload {
   title?: string;
   subtitle?: string;
   reviewCaptions?: boolean;
-  extractFrameContext?: { id: string; key: string; version: string };
 }
 
 export function openMediaLightbox(payload: MediaPreviewPayload): void {

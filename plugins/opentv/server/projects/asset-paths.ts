@@ -17,46 +17,24 @@ export function templateMediaSource(ref: AssetRef): TemplateMediaSource | undefi
   return { kind: ref.kind, url: ref.url, cachePath: `assets/.template-media/${key}.${ext}` };
 }
 
-// Only local inputs can refer to this canvas's template cache.
-export function inputHealthKey(ref: ConsumedMediaRef) {
-  const key = mediaHealthKey(ref.kind, ref.relativePath);
-  return ref.sourceProjectId ? JSON.stringify([ref.sourceProjectId, key]) : key;
-}
-
-export function canvasHealthInputs(canvas: CanvasDocument, refs: readonly ConsumedMediaRef[], includeTemplates: boolean) {
-  const pending = new Map<string, ConsumedMediaRef>();
-  for (const ref of refs) {
-    if (!ref.relativePath?.trim()) continue;
-    const key = inputHealthKey(ref);
-    if (!pending.has(key)) pending.set(key, ref);
-  }
-  const templates = new Map<string, Map<string, TemplateMediaSource>>();
+export function templateCacheInputs(canvas: CanvasDocument) {
+  const refs: ConsumedMediaRef[] = [];
+  const remotePaths = new Map<string, string | null>();
   for (const node of canvas.nodes) {
     for (const asset of node.data?.outputAssets ?? []) {
       const source = templateMediaSource(asset);
       if (!source) continue;
-      const { kind } = source;
+      const { kind, cachePath } = source;
       const { relativePath } = asset;
       const key = mediaHealthKey(kind, relativePath);
-      const sources = templates.get(key) ?? new Map<string, TemplateMediaSource>();
-      sources.set(source.url, source);
-      templates.set(key, sources);
-      if (includeTemplates && !pending.has(key)) {
-        pending.set(key, { kind, relativePath, label: asset.name?.trim() || mediaBaseName(relativePath) });
-      }
+      if (!remotePaths.has(key)) refs.push({ kind, relativePath, label: asset.name?.trim() || mediaBaseName(relativePath) });
+      // A path-only health key cannot identify which copy a node consumes. In
+      // ambiguous cases leave validation to the stitch job with its exact URL.
+      const known = remotePaths.get(key);
+      remotePaths.set(key, known === undefined || known === cachePath ? cachePath : null);
     }
   }
-  const inputs: { ref: ConsumedMediaRef; key?: string; template?: TemplateMediaSource }[] = [];
-  for (const [key, ref] of pending) {
-    const sources = templates.get(key);
-    if (!sources) inputs.push({ key, ref });
-    else for (const template of sources.values()) {
-      // Shared placeholders can report cache availability by URL, but not path-level errors.
-      if (sources.size === 1) inputs.push({ key, ref, template });
-      else if (includeTemplates && template.kind === 'video') inputs.push({ ref, template });
-    }
-  }
-  return inputs;
+  return { refs, remotePaths };
 }
 
 export function storedAsset<T extends AssetRef>(asset: T, projectId?: string): T {
@@ -122,16 +100,9 @@ export function storedCanvas(canvas: CanvasDocument): CanvasDocument {
   return { ...canvas, nodes: storedNodes(canvas.nodes, canvas.projectId) };
 }
 
-export function imageProvenance(item?: Pick<AssetRef, 'frameSource' | 'imageOrigin'>) {
-  return {
-    ...(item?.frameSource && { frameSource: item.frameSource }),
-    ...(item?.imageOrigin && { imageOrigin: item.imageOrigin }),
-  };
-}
-
 export function toAssetRef(item: AssetItem): AssetRef {
   return {
-    ...imageProvenance(item),
+    ...(item.imageOrigin && { imageOrigin: item.imageOrigin }),
     id: item.id,
     relativePath: item.relativePath,
     url: item.url,

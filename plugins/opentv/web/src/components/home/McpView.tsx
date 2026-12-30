@@ -1,4 +1,3 @@
-import { mcpAssetToolsZh } from '../../i18n/mcp-session';
 import { mcpConfigPreview } from '../../utils/mcpConfigPreview';
 import { BRAND, MAC_APP_NAME } from '@shared/brand';
 import { useScopedTimeout } from '../common/useScopedTimeout';
@@ -136,7 +135,18 @@ const TOOL_ZH_SUMMARY: Record<string, { summary: string; keywords: string }> = {
     summary: '查询当前可用的图像、视频、音频与文本模型（含成本与参考图能力）。',
     keywords: '模型 列表 价格 成本 生图 生视频 h3 happywan',
   },
-  ...mcpAssetToolsZh,
+  opentv_list_assets: {
+    summary: '列出项目内已生成或导入的图片、视频、音频、脚本与 3D 资产。',
+    keywords: '素材 资产 列表 媒体 文件',
+  },
+  opentv_import_asset: {
+    summary: '一步导入本地图片、视频、音频、字幕或脚本文件并登记为项目素材。',
+    keywords: '导入 本地 文件 素材 图片 视频 音频 字幕',
+  },
+  opentv_inspect_media: {
+    summary: '用 FFprobe 验收媒体文件的时长、分辨率、帧率、音轨与编码质量。',
+    keywords: '媒体 验收 检测 信息 分辨率 时长 ffprobe',
+  },
   opentv_stitch_video: {
     summary: '调用本地 FFmpeg 将多段镜头视频、配音、BGM 与 SRT 字幕合成为成品 MP4。',
     keywords: '合成 拼接 剪辑 导出 成片 mp4 字幕 配音 ffmpeg',
@@ -349,6 +359,14 @@ export function McpView() {
   };
 
   const endpointUrl = mcpConfig?.endpoint ?? DEFAULT_MCP_URL;
+  const endpointPort = useMemo(() => {
+    try {
+      const parsed = new URL(endpointUrl);
+      return parsed.port || (parsed.protocol === 'https:' ? '443' : '80');
+    } catch {
+      return String(DEFAULT_OPENTV_PORT);
+    }
+  }, [endpointUrl]);
   const stdioCmd = mcpConfig?.stdioCommand ?? 'npm run mcp --silent';
   const timeoutSec = mcpConfig?.recommendedTimeoutSec ?? 1200;
 
@@ -457,13 +475,6 @@ export function McpView() {
   }, [refreshMcpConfig, refreshAgents]);
 
   const activeClient = sortedClients.find((c) => c.id === activeClientId) ?? sortedClients[0];
-  const clientEndpoint = activeClient?.httpEndpoint ?? endpointUrl;
-  const endpointPort = useMemo(() => {
-    try {
-      const parsed = new URL(clientEndpoint);
-      return parsed.port || (parsed.protocol === 'https:' ? '443' : '80');
-    } catch { return String(DEFAULT_OPENTV_PORT); }
-  }, [clientEndpoint]);
   const activeConn = activeClient?.connection;
   const activeConnStatus = activeConn?.status ?? 'not_installed';
   const SetupIcon = activeConnStatus === 'outdated'
@@ -535,14 +546,18 @@ export function McpView() {
       const verified = res.verification?.ok;
       const target = res.setup.configFile ?? res.setup.launcherPath;
       const isHandoff = res.setup.registrationMode === 'agent-handoff';
-      const message = verified === false
-        ? `${t.plugins.verifyFailed}: ${res.verification?.error || res.verification?.target || res.setup.endpoint}`
-        : isZh
-          ? isHandoff ? `已准备好启动器，请复制下方配置粘贴到 ${client.name}。` : `已连接到 ${client.name}（写入 ${target}），重启后即可使用。`
-          : isHandoff ? `Launcher ready. Paste the config below into ${client.name}.` : `Connected ${client.name} (${target}). Restart ${client.name} to activate.`;
       setHostInstallStatus((prev) => ({
         ...prev,
-        [statusKey]: { ok: res.setup.ok && verified !== false, message },
+        [statusKey]: {
+          ok: res.setup.ok && verified !== false,
+          message: isZh
+            ? isHandoff
+              ? `已准备好启动器，请复制下方配置粘贴到 ${client.name}。`
+              : `已连接到 ${client.name}（写入 ${target}），重启后即可使用。`
+            : isHandoff
+              ? `Launcher ready. Paste the config below into ${client.name}.`
+              : `Connected ${client.name} (${target}). Restart ${client.name} to activate.`,
+        },
       }));
       await refreshMcpConfig();
     } catch (error) {
@@ -1325,7 +1340,7 @@ export function McpView() {
                       <div>
                         <div className="otv-mcp-field-label">{t.plugins.mcpEndpoint}</div>
                         <div className="otv-kv-copy">
-                          <code title={clientEndpoint}>{clientEndpoint}</code>
+                          <code title={endpointUrl}>{endpointUrl}</code>
                           <Button
                             type="button"
                             variant="outline"

@@ -2,7 +2,6 @@ import { rendererEnv, rendererContext } from '../shared/renderer-context.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { esc, renderDefinitions, textUnits } from '../shared/utils.mjs';
-import { identifierLines } from '../shared/wrapped-lines.mjs';
 import { loadDiagram, writeDiagram } from '../shared/cli.mjs';
 import {
   animateAttr,
@@ -39,6 +38,7 @@ import { sameEntry } from '../shared/path-semantics.mjs';
 import { addReferenceBundles, addVerifiedSceneRepair, applyRepairChanges, referenceCandidates,
   referenceProbe, referenceSceneSize } from '../shared/reference-repair.mjs';
 
+let graphemeSegmenter;
 const STEM_CLEARANCE = 4;
 const MAX_STEM_LANE_SIZE = 64;
 const SOURCE_BADGE_INSET = 28;
@@ -216,14 +216,8 @@ export function compileTimeline(tl, {
     const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
     return month >= 1 && month <= 12 && day >= 1 && day <= days[month - 1];
   }
+  const timezone = tl.meta.timezone || 'UTC';
   const authoredEvents = asArray(tl.events);
-  // A timeline is written either in calendar dates (YYYY-MM-DD) or in instants
-  // with an explicit offset, never both: placing a day against an instant needs
-  // a time zone the document does not state. Calendar dates are drawn as whole
-  // UTC days, so no display zone, offset or DST break applies to them.
-  const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
-  const dateOnly = authoredEvents.length > 0 && DATE_ONLY.test(authoredEvents[0].at);
-  const timezone = dateOnly ? 'UTC' : tl.meta.timezone || 'UTC';
   {
     const problems = [];
     const details = [];
@@ -231,26 +225,11 @@ export function compileTimeline(tl, {
       problems.push(message);
       details.push({ code, severity: 'error', message, subject: { diagramType: 'timeline', ...subject }, evidence, supportedFixes });
     };
-    if (dateOnly && tl.meta.timezone !== undefined) {
-      fail('timeline/date-only-timezone', 'meta.timezone has no effect on a timeline of calendar dates.',
-        { path: '/meta/timezone' }, { timezone: tl.meta.timezone },
-        ['Remove meta.timezone; calendar dates are drawn as whole days.', 'Write every event as a date and time with an explicit offset to draw it in a time zone.']);
-    } else {
-      try {
-        new Intl.DateTimeFormat('en-US', { timeZone: timezone });
-      } catch {
-        fail('timeline/invalid-timezone', `meta.timezone "${timezone}" is not a recognised IANA time zone.`,
-          { path: '/meta/timezone' }, { timezone }, ['Use an IANA zone such as "UTC", "Europe/Berlin", or "Asia/Shanghai".']);
-      }
-    }
-    const mixed = authoredEvents.findIndex((event) => DATE_ONLY.test(event.at) !== dateOnly);
-    if (mixed !== -1) {
-      const event = authoredEvents[mixed];
-      fail('timeline/mixed-time-precision', dateOnly
-        ? `Event "${event.id}" has a date and time, but event "${authoredEvents[0].id}" has only a date; a timeline uses one form for every event.`
-        : `Event "${event.id}" has only a date, but event "${authoredEvents[0].id}" has a date and time; a timeline uses one form for every event.`,
-      { path: `/events/${mixed}/at`, nodeId: event.id }, { at: event.at, first: authoredEvents[0].at },
-      ['Write every event as a calendar date (YYYY-MM-DD).', 'Write every event as a date and time with an explicit offset, e.g. "2026-10-01T10:05:00+08:00".']);
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: timezone });
+    } catch {
+      fail('timeline/invalid-timezone', `meta.timezone "${timezone}" is not a recognised IANA time zone.`,
+        { path: '/meta/timezone' }, { timezone }, ['Use an IANA zone such as "UTC", "Europe/Berlin", or "Asia/Shanghai".']);
     }
     const laneIds = new Set();
     const duplicateLaneIds = new Set();
@@ -269,10 +248,8 @@ export function compileTimeline(tl, {
       if (seen.has(event.id)) fail('timeline/duplicate-id', `Event id "${event.id}" is declared twice.`, { path: `/events/${index}/id` }, { id: event.id }, ['Give every event a unique id.']);
       seen.add(event.id);
       if (!validCalendarDate(event.at) || !Number.isFinite(Date.parse(event.at))) {
-        const date = DATE_ONLY.test(event.at);
-        fail('timeline/invalid-timestamp', `Event "${event.id}" timestamp "${event.at}" is not a valid ${date ? 'calendar date' : 'date and time'}.`,
-          { path: `/events/${index}/at`, nodeId: event.id }, { at: event.at },
-          [date ? 'Use a real calendar date, e.g. "2026-10-01".' : 'Use ISO 8601 with an explicit offset, e.g. "2026-10-01T10:05:00+08:00".']);
+        fail('timeline/invalid-timestamp', `Event "${event.id}" timestamp "${event.at}" is not a valid date and time.`,
+          { path: `/events/${index}/at`, nodeId: event.id }, { at: event.at }, ['Use ISO 8601 with an explicit offset, e.g. "2026-10-01T10:05:00+08:00".']);
       }
       if (laneIds.size && !laneIds.has(event.lane)) {
         const candidates = findLaneCandidates(event.lane).filter(id => !duplicateLaneIds.has(id));
@@ -393,16 +370,12 @@ export function compileTimeline(tl, {
   const lastWall = wall(last);
   const spansYears = firstWall.y !== lastWall.y;
   const multiDay = spansYears || firstWall.mo !== lastWall.mo || firstWall.d !== lastWall.d;
-  // A calendar date without its year is ambiguous across years, so date-only
-  // labels state it whenever the events span more than one year.
-  const showYear = (automaticShowcase || dateOnly) && spansYears;
+  const showYear = automaticShowcase && spansYears;
   const dateLabel = ({ y, mo, d }) => showYear
     ? `${y.replace(/\d+/, digits => digits.padStart(4, '0'))}-${mo}-${d}`
     : `${mo}-${d}`;
-  const fullDate = ({ y, mo, d }) => `${y.replace(/\d+/, digits => digits.padStart(4, '0'))}-${mo}-${d}`;
   function clockLabel(ms, { seconds = showSeconds, date = multiDay } = {}) {
     const w = wall(ms);
-    if (dateOnly) return dateLabel(w);
     const fraction = new Date(ms).getUTCMilliseconds();
     return `${date ? `${dateLabel(w)} ` : ''}${w.h}:${w.mi}${seconds ? `:${w.s}${fraction ? `.${String(fraction).padStart(3, '0')}` : ''}` : ''}`;
   }
@@ -541,24 +514,32 @@ export function compileTimeline(tl, {
 
   function wrapTitle(text, maxWidth) {
     const limit = Math.max(6, Math.floor(maxWidth / (layout.titleFont * ADVANCE * 1.05)));
-    if (textUnits(text) <= limit) return [text.trim()];
-    // Keep the existing left-to-right packing of space-delimited titles.
-    // Balance the whole title when a break can fall inside a run.
-    const words = text.match(/\S+\s*/gu) ?? [];
-    if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(text)
-        || words.some(word => textUnits(word.trimEnd()) > limit)) {
-      return identifierLines(text, limit, Infinity).map(line => line.trim()).filter(Boolean);
-    }
+    const words = String(text).split(/(\s+)/);
     const lines = [];
     let current = '';
     for (const word of words) {
-      if (textUnits((current + word).trimEnd()) > limit) {
-        lines.push(current.trimEnd());
-        current = '';
+      if (textUnits((current + word).trim()) <= limit) { current += word; continue; }
+      if (current.trim()) lines.push(current.trim());
+      current = word.trimStart();
+      if (textUnits(current) > limit) {
+        graphemeSegmenter ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+        let piece = '';
+        let pieceUnits = 0;
+        for (const { segment } of graphemeSegmenter.segment(current)) {
+          const segUnits = textUnits(segment);
+          if (piece && pieceUnits + segUnits > limit) {
+            lines.push(piece);
+            piece = segment;
+            pieceUnits = segUnits;
+          } else {
+            piece += segment;
+            pieceUnits += segUnits;
+          }
+        }
+        current = piece;
       }
-      current += word;
     }
-    if (current) lines.push(current.trimEnd());
+    if (current.trim()) lines.push(current.trim());
     return lines;
   }
 
@@ -850,8 +831,7 @@ export function compileTimeline(tl, {
       ticks.push({ t: segment.start, x: segment.x0 });
       continue;
     }
-    // Calendar dates tick on whole days only.
-    const interval = TICKS.find((candidate) => (!dateOnly || candidate >= DAY) && candidate * scale >= layout.minTickPx) ?? TICKS.at(-1);
+    const interval = TICKS.find((candidate) => candidate * scale >= layout.minTickPx) ?? TICKS.at(-1);
     const before = ticks.length;
     for (const t of wallClockTicks(segment.start, segment.end, interval)) ticks.push({ t, x: xOf(t), interval });
     // A segment too short for a regular tick still states where it starts.
@@ -960,10 +940,7 @@ export function compileTimeline(tl, {
     const evidence = i18nText(locale, `timeline.evidence.${tl.meta.evidence}`);
     const evidenceW = Math.ceil(textUnits(evidence) * 10.5 * ADVANCE + 24);
     const date = multiDay ? '' : ` · ${firstWall.y}-${firstWall.mo}-${firstWall.d}`;
-    // Calendar dates have no clock or zone to state; the caption gives their range.
-    const zone = dateOnly
-      ? `${fullDate(firstWall)}${multiDay ? ` – ${fullDate(lastWall)}` : ''}`
-      : `${timezone}${timezone !== 'UTC' && !mixedOffsets ? ` (${offsetLabel(first)})` : ''}${date}`;
+    const zone = `${timezone}${timezone !== 'UTC' && !mixedOffsets ? ` (${offsetLabel(first)})` : ''}${date}`;
     const disclosure = breakCount ? ` · ${i18nText(locale, 'timeline.compressed', { count: breakCount })}` : '';
     const caption = `${i18nText(locale, 'timeline.axis')}: ${zone}${disclosure}`;
     const tone = tl.meta.evidence === 'observed' ? 'backend' : 'messagebus';
@@ -1007,8 +984,7 @@ export function compileTimeline(tl, {
     const tone = KIND_TONE[kindOf(card)];
     const lane = laneLayout.find((entry) => entry.id === laneOf(card));
     // The Node index groups by the context before " › ", so the lane leads.
-    const when = dateOnly ? fullDate(wall(card.t)) : `${clockLabel(card.t, { seconds: true, date: true })} ${offsetLabel(card.t)}`;
-    const context = [lane?.label, when].filter(Boolean).join(' \u203a ');
+    const context = [lane?.label, `${clockLabel(card.t, { seconds: true, date: true })} ${offsetLabel(card.t)}`].filter(Boolean).join(' \u203a ');
     const passport = { kind: tone, sublabel: card.detail, context };
     const textX = card.left + card.padLeft;
     let y = card.top + 9 + 10;

@@ -4,6 +4,7 @@
   "meta": {
     "title": "Deployment Release Lifecycle",
     "output": "examples/deployment-release.html",
+    "animation": "trace",
     "visual_preset": "signal-flow",
     "quality_profile": "showcase"
   },

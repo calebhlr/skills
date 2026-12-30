@@ -16,7 +16,7 @@ import { isCompatibleVideoEdit, NodeValidationError, normalizeVideoMode, validat
 import { canonicalizeVideoMode } from '../../shared/model-capabilities.ts';
 import { resolveMediaBinaries, validateMp4Buffer, validateMp4File } from '../media/ffmpeg.ts';
 import { compatibleErrorDetail, compatibleFetch, compatHeaders, generateArkVideo, lookupArkVideo, readCompatibleImage } from './compatible.ts';
-import { knownFailure, MissingProviderCredentialsError, VideoRecoveryAccessError } from './errors.ts';
+import { MissingProviderCredentialsError, VideoRecoveryAccessError } from './errors.ts';
 import { readErrorBody } from './error-body.ts';
 import type { VideoGenerationRequest } from './video-request.ts';
 
@@ -68,7 +68,7 @@ export function compatibleEditRequest(model: ModelDescriptor, opts: VideoGenerat
   const styles = inputs?.styles ?? opts.referenceImages ?? [];
   if (inputs?.missingStyle || (styles.length && (!model.compatible?.declared?.supportsVideoEditImages ||
       !model.supportsReferenceImages || styles.length > (model.capabilities?.maxInputImages ?? 0)))) {
-    throw new NodeValidationError('Compatible video model does not support these style images.', 'video_ref_unsupported');
+    throw new NodeValidationError('Compatible video model does not support these style images.');
   }
   checkVideoParameters(opts, NodeValidationError);
   return { ...opts, mode: edit, video: opts.video, referenceImages: styles, duration: undefined,
@@ -118,13 +118,6 @@ async function sourceVideo(input: string | Buffer, ffmpeg: string, signal: Abort
   return blob;
 }
 
-const frameInputError = 'Check video inputs. Supply one first frame or a separate set of reference images.';
-
-// The workflow includes the direct first frame in the merged reference list.
-function hasExtraFrame({ image, referenceImages }: Pick<VideoGenerationRequest, 'image' | 'referenceImages'>) {
-  return referenceImages?.some(ref => ref !== image);
-}
-
 function videoInputs(opts: Options) {
   const refs = opts.referenceImages ?? [];
   const mode = requestMode(opts);
@@ -140,7 +133,8 @@ function videoInputs(opts: Options) {
   }
   if (mode === 'text-to-video' && !opts.image && !refs.length) return;
   if (!model) throw new Error('Missing compatible video model.');
-  if (mode === 'image-to-video' && opts.image && !hasExtraFrame(opts)) {
+  // The workflow includes the direct first frame in the merged reference list.
+  if (mode === 'image-to-video' && opts.image && refs.every(ref => ref === opts.image)) {
     return { field: 'input_reference', images: [opts.image] };
   }
   if (mode === 'reference-to-video' && !opts.image && refs.length) {
@@ -148,7 +142,7 @@ function videoInputs(opts: Options) {
     if (refs.length > max) throw new Error(`Compatible video accepts at most ${max} reference images.`);
     return { field: 'reference_images', images: refs };
   }
-  throw new Error(frameInputError);
+  throw new Error('Check video inputs. Supply one first frame or a separate set of reference images.');
 }
 
 // Header-only preflight and multipart construction enforce the same image contract.
@@ -223,9 +217,8 @@ async function videoPayload(opts: Options, ffmpeg: string, signal: AbortSignal) 
 
 const terminalStatuses = new Set(['failed', 'cancelled', 'canceled', 'expired']);
 
-function terminalFailure(job: Job, opts: Pick<Options, 'apiKey' | 'onTerminalError'>, accepted = true): never {
-  const error = knownFailure(new Error(`Compatible video failed. ${compatibleErrorDetail(job, opts.apiKey)}`),
-    accepted ? 'upstream_task_failed' : 'upstream_rejected');
+function terminalFailure(job: Job, opts: Pick<Options, 'apiKey' | 'onTerminalError'>): never {
+  const error = new Error(`Compatible video failed. ${compatibleErrorDetail(job, opts.apiKey)}`);
   opts.onTerminalError?.(error);
   throw error;
 }
@@ -258,11 +251,7 @@ async function download(url: string, apiKey: string | undefined, signal: AbortSi
 }
 
 export function assertCompatibleFrameMode(model: ModelDescriptor,
-  inputs: Pick<VideoGenerationRequest, 'mode' | 'frameIssue' | 'aspectRatio' | 'image' | 'referenceImages'>) {
-  const { mode, frameIssue: issue, aspectRatio } = inputs;
-  if (model.compatible?.protocol === 'openai-videos' && mode === 'image-to-video' && inputs.image && hasExtraFrame(inputs)) {
-    throw new NodeValidationError(frameInputError, 'video_frame_reference_conflict');
-  }
+  { mode, frameIssue: issue, aspectRatio }: Pick<VideoGenerationRequest, 'mode' | 'frameIssue' | 'aspectRatio'>) {
   if (model.compatible?.protocol === 'sync-lipsync' && canonicalizeVideoMode(mode) !== 'lipsync') {
     throw new NodeValidationError(validationMessage('video_lipsync_model_conflict', 'en-US'), 'video_lipsync_model_conflict');
   }
@@ -383,7 +372,7 @@ async function submitOpenAIVideo(opts: Options, tasks: VideoSubmissions) {
     });
     const id = job.id;
     if (typeof id !== 'string' || !id.trim() || id === '.' || id === '..') {
-      if (job.error || terminalStatuses.has(job.status ?? '')) terminalFailure(job, opts, false);
+      if (job.error || terminalStatuses.has(job.status ?? '')) terminalFailure(job, opts);
       throw new Error('Missing or invalid video job ID.');
     }
     return id;
@@ -403,7 +392,7 @@ async function lookupOpenAIVideo(opts: VideoLookup, id: string, ffmpeg: string, 
         if (opts.once) return;
         terminalFailure(job, opts);
       }
-      if (job.error) throw knownFailure(new Error(`Compatible video failed. ${compatibleErrorDetail(job, opts.apiKey)}`), 'upstream_task_failed');
+      if (job.error) throw new Error(`Compatible video failed. ${compatibleErrorDetail(job, opts.apiKey)}`);
       if (job.status === 'completed') break;
       if (opts.once) return;
       if (job.status !== 'queued' && job.status !== 'in_progress') throw new Error('Unknown compatible video job status.');

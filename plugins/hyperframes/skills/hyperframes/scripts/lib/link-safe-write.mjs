@@ -68,28 +68,16 @@ function publish(temp, path) {
 const WINDOWS_HOLD = new Set(["EPERM", "EACCES", "EBUSY"]);
 const HOLD_BACKOFF_MS = [10, 20, 40, 80, 160, 320, 640];
 
-function retryFileHold(run, retryBusy) {
+export function renameRidingWindowsHolds(from, to) {
   for (let attempt = 0; ; attempt++) {
     try {
-      return run();
+      return renameSync(from, to);
     } catch (error) {
-      const held =
-        (retryBusy && error?.code === "EBUSY") ||
-        (process.platform === "win32" && WINDOWS_HOLD.has(error?.code));
+      const held = process.platform === "win32" && WINDOWS_HOLD.has(error?.code);
       if (!held || attempt >= HOLD_BACKOFF_MS.length) throw error;
       sleepMs(HOLD_BACKOFF_MS[attempt]);
     }
   }
-}
-
-export function renameRidingWindowsHolds(from, to) {
-  return retryFileHold(() => renameSync(from, to), false);
-}
-
-export function removeRidingFileHolds(path, options = { force: true }, shouldRemove = () => true) {
-  return retryFileHold(() => {
-    if (shouldRemove()) rmSync(path, options);
-  }, true);
 }
 
 /** Sync sleep (no busy-spin). */

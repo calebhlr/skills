@@ -1,5 +1,3 @@
-import { FrameControls } from './FrameControls';
-import { useI18n } from '@/store/useI18n';
 import React, { useEffect, useRef } from 'react';
 import RiClipboardLine from 'open-design-ui/icons/clipboard-line';
 import RiDeleteBinLine from 'open-design-ui/icons/delete-bin-line';
@@ -31,19 +29,16 @@ export type CanvasContextMenuTarget =
       screenY: number;
       nodeId: string;
       nodeLabel: string;
-      canSplitGrid?: boolean;
       isStale?: boolean;
       runDisabledReason?: string;
       runFromNodeDisabledReason?: string;
     }
-  | { kind: 'group'; screenX: number; screenY: number; nodeIds: string[]; name: string }
   | { kind: 'edge'; screenX: number; screenY: number; edgeId: string };
 
 export interface CanvasContextMenuProps {
   target: CanvasContextMenuTarget;
   stageWidth: number;
   stageHeight: number;
-  onGroup?: () => void;
   isZh: boolean;
   hasClipboard: boolean;
   staleCount: number;
@@ -55,10 +50,9 @@ export interface CanvasContextMenuProps {
   onRunNode: (nodeId: string) => void;
   onRunFromNode: (nodeId: string) => void;
   onBranchNode: (nodeId: string) => void;
-  onSplitGridNode?: (nodeId: string, rows: number, cols: number) => void;
-  onDuplicateNode: () => void;
-  onCopyNode: () => void;
-  onDeleteNode: () => void;
+  onDuplicateNode: (nodeId: string) => void;
+  onCopyNode: (nodeId: string) => void;
+  onDeleteNode: (nodeId: string) => void;
   onDeleteEdge: (edgeId: string) => void;
   onClose: () => void;
 }
@@ -77,7 +71,6 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
   target,
   stageWidth,
   stageHeight,
-  onGroup,
   isZh,
   hasClipboard,
   staleCount,
@@ -89,14 +82,12 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
   onRunNode,
   onRunFromNode,
   onBranchNode,
-  onSplitGridNode,
   onDuplicateNode,
   onCopyNode,
   onDeleteNode,
   onDeleteEdge,
   onClose,
 }) => {
-  const { canvasGroup, app } = useI18n();
   const { workspace } = getTranslations(isZh ? 'zh-CN' : 'en-US');
   const showBatchRegenerate = staleCount > 1;
   const menuRef = useRef<HTMLDivElement>(null);
@@ -113,26 +104,7 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
         ev.preventDefault();
         ev.stopPropagation();
         onClose();
-        return;
       }
-      const menu = menuRef.current;
-      if (!menu || ev.target instanceof HTMLElement && (ev.target.matches('input, textarea, select') || ev.target.isContentEditable)) return;
-      const mod = ev.metaKey || ev.ctrlKey;
-      const key = ev.key.toLowerCase();
-      // Group menus already validate their selection before allowing group/ungroup.
-      if (mod && key === 'g' && target.kind === 'group') return;
-      const command = mod && ['c', 'd', 'v', 'g', '0'].includes(key);
-      const layout = !mod && ev.shiftKey && key === 'l';
-      // Keep the canvas deletion guard in charge unless focus is inside the menu.
-      const remove = !mod && !ev.shiftKey && key === 'delete' && menu.contains(document.activeElement);
-      if (!command && !layout && !remove) return;
-      // Don't let an unavailable menu action fall through to the previous selection.
-      ev.stopPropagation();
-      if (ev.defaultPrevented || ev.isComposing || ev.keyCode === 229 || ev.altKey || (mod && ev.shiftKey)) return;
-      if (key === 'c' && window.getSelection()?.toString()) return;
-      const item = menu.querySelector<HTMLButtonElement>(`[data-menu-key="${key}"]`);
-      if (item || key === 'd') ev.preventDefault();
-      if (!ev.repeat) item?.click();
     };
 
     window.addEventListener('mousedown', handleMouseDown, true);
@@ -141,17 +113,17 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
       window.removeEventListener('mousedown', handleMouseDown, true);
       window.removeEventListener('keydown', handleKeyDown, true);
     };
-  }, [onClose, target.kind]);
+  }, [onClose]);
 
   const estimatedHeight =
     target.kind === 'pane'
       ? 340 + (hasClipboard ? 32 : 0) + (showBatchRegenerate ? 32 : 0)
       : target.kind === 'node'
-        ? 250 + (target.canSplitGrid && onSplitGridNode ? 64 : 0)
-        : target.kind === 'group' ? 162 : 84;
+        ? 250
+        : 84;
 
   const left = Math.min(Math.max(12, target.screenX), Math.max(12, stageWidth - 240));
-  const top = Math.min(Math.max(12, target.screenY), Math.max(12, stageHeight - estimatedHeight - (onGroup ? 36 : 0)));
+  const top = Math.min(Math.max(12, target.screenY), Math.max(12, stageHeight - estimatedHeight));
 
   const runAndClose = (fn: () => void) => {
     fn();
@@ -167,8 +139,6 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
       style={{ left, top }}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {onGroup && <Button role="menuitem" data-menu-key="g" variant="plain" className="otv-ctx-item" onClick={() => runAndClose(onGroup)}>{canvasGroup.create}</Button>}
-      {target.kind === 'group' && <div className="otv-ctx-header"><span className="otv-ctx-header-title">{target.name}</span></div>}
       {target.kind === 'pane' && (
         <>
           <div className="otv-ctx-header">
@@ -201,7 +171,6 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
               role="menuitem"
               variant="plain"
               className="otv-ctx-item"
-              data-menu-key="v"
               onClick={() => runAndClose(() => onPaste(target.flowX, target.flowY))}
             >
               <span className="otv-ctx-item-main">
@@ -217,7 +186,6 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
             role="menuitem"
             variant="plain"
             className="otv-ctx-item"
-            data-menu-key="l"
             onClick={() => runAndClose(onAutoLayout)}
           >
             <span className="otv-ctx-item-main">
@@ -232,7 +200,6 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
             role="menuitem"
             variant="plain"
             className="otv-ctx-item"
-            data-menu-key="0"
             onClick={() => runAndClose(onFitView)}
           >
             <span className="otv-ctx-item-main">
@@ -314,40 +281,6 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
             </span>
           </Button>
 
-          <FrameControls id={target.nodeId} trigger="context_menu" close={onClose} />
-          {target.canSplitGrid && onSplitGridNode && (
-            <>
-              <Button
-                type="button"
-                role="menuitem"
-                variant="plain"
-                className="otv-ctx-item"
-                onClick={() => runAndClose(() => onSplitGridNode(target.nodeId, 2, 2))}
-              >
-                <span className="otv-ctx-item-main">
-                  <RiLayoutGridLine size={13} className="otv-ctx-item-icon" aria-hidden="true" />
-                  <span>{workspace.splitGrid2x2}</span>
-                </span>
-              </Button>
-              <Button
-                type="button"
-                role="menuitem"
-                variant="plain"
-                className="otv-ctx-item"
-                onClick={() => runAndClose(() => onSplitGridNode(target.nodeId, 3, 3))}
-              >
-                <span className="otv-ctx-item-main">
-                  <RiLayoutGridLine size={13} className="otv-ctx-item-icon" aria-hidden="true" />
-                  <span>{workspace.splitGrid3x3}</span>
-                </span>
-              </Button>
-            </>
-          )}
-        </>
-      )}
-
-      {(target.kind === 'node' || target.kind === 'group') && (
-        <>
           <Divider hairline="subtle" className="otv-ctx-divider" />
 
           <Button
@@ -355,8 +288,7 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
             role="menuitem"
             variant="plain"
             className="otv-ctx-item"
-            data-menu-key="c"
-            onClick={() => runAndClose(onCopyNode)}
+            onClick={() => runAndClose(() => onCopyNode(target.nodeId))}
           >
             <span className="otv-ctx-item-main">
               <RiFileCopyLine size={13} className="otv-ctx-item-icon" aria-hidden="true" />
@@ -370,8 +302,7 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
             role="menuitem"
             variant="plain"
             className="otv-ctx-item"
-            data-menu-key="d"
-            onClick={() => runAndClose(onDuplicateNode)}
+            onClick={() => runAndClose(() => onDuplicateNode(target.nodeId))}
           >
             <span className="otv-ctx-item-main">
               <DuplicateIcon size={13} className="otv-ctx-item-icon" aria-hidden="true" />
@@ -387,12 +318,11 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
             role="menuitem"
             variant="plain"
             className="otv-ctx-item danger"
-            data-menu-key="delete"
-            onClick={() => runAndClose(onDeleteNode)}
+            onClick={() => runAndClose(() => onDeleteNode(target.nodeId))}
           >
             <span className="otv-ctx-item-main">
               <RiDeleteBinLine size={13} className="otv-ctx-item-icon" aria-hidden="true" />
-              <span>{target.kind === 'group' ? app.delete : isZh ? '删除节点' : 'Delete'}</span>
+              <span>{isZh ? '删除节点' : 'Delete'}</span>
             </span>
             <span className="otv-ctx-shortcut">Del</span>
           </Button>
@@ -410,7 +340,6 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
             role="menuitem"
             variant="plain"
             className="otv-ctx-item danger"
-            data-menu-key="delete"
             onClick={() => runAndClose(() => onDeleteEdge(target.edgeId))}
           >
             <span className="otv-ctx-item-main">

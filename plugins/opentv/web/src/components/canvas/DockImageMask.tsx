@@ -7,7 +7,6 @@ import { api } from '@/api/client';
 import { useAppStore } from '@/store/useAppStore';
 import { useI18n } from '@/store/useI18n';
 import { openMediaLightbox } from '@/utils/nodeVisuals';
-import { activeVisualTake, unrestoredImageNumbers } from '@/utils/takeSpecs';
 import { LazyStyle } from '../common/LazyStyle';
 import imageMaskCss from './image-mask.css?inline';
 
@@ -36,7 +35,7 @@ async function validMask(file: File, first: HTMLImageElement | null) {
 export function DockImageMask({ node, model, busy, setBusy }: {
   node: CanvasNode; model?: ModelDescriptor; busy: boolean; setBusy: (value: boolean) => void;
 }) {
-  const { imageMask: t, imageExpand: expandCopy } = useI18n();
+  const t = useI18n().imageMask;
   const projectId = useAppStore(s => s.activeProjectId);
   const canvas = useAppStore(s => s.getActiveCanvas());
   const entities = useAppStore(s => s.getActiveProject()?.entities);
@@ -47,16 +46,7 @@ export function DockImageMask({ node, model, busy, setBusy }: {
   const mask = node.data.imageMask;
   const destination = normalizeImageMode(node.data.mode) === 'image-to-image' && node.data.model === model?.id
     ? maskDestination(provider, model) : undefined;
-  const take = activeVisualTake(node.data);
-  const outputs = take?.outputAssets ?? [];
-  const reshaped = take?.originalMissing && (
-    <p className="otv-muted" role="status">
-      {outputs.length > 1
-        ? expandCopy.unrestoredBatch(unrestoredImageNumbers(take, node.data.takeHistory))
-        : expandCopy.unrestored}
-    </p>
-  );
-  if (!projectId || !canvas || (!destination && !mask)) return reshaped || null;
+  if (!projectId || !canvas || (!destination && !mask)) return null;
   const images = collectConsumedNodeMediaRefs(canvas, node, { entities, editImagesOnly: true });
   const first = images[0];
   const stale = mask && (!destination || mask.route !== destination.route || mask.imageCount !== images.length ||
@@ -116,6 +106,5 @@ export function DockImageMask({ node, model, busy, setBusy }: {
       <bdi>{destination.name} · {destination.host}</bdi>
       <span>{first ? t.summary(images.length - 1, mask ? 1 : 0) : t.missing}</span>
     </>}</span>
-    {reshaped}
   </div>;
 }

@@ -1113,7 +1113,7 @@
   },
   "server/projects/prism-templates.ts": {
     "od/no-process-env": {
-      "count": 3
+      "count": 4
     },
     "od/no-swallowed-catch": {
       "count": 6
@@ -2784,7 +2784,7 @@
       "count": 2
     },
     "react-hooks/exhaustive-deps": {
-      "count": 19
+      "count": 20
     },
     "unicorn/no-useless-spread": {
       "count": 3
@@ -3847,19 +3847,19 @@
       "count": 2
     },
     "od/no-cjk-literal": {
-      "count": 46
+      "count": 47
     },
     "od/no-error-message-match": {
       "count": 1
     },
     "od/no-locale-branch": {
-      "count": 28
+      "count": 31
     },
     "od/no-raw-storage": {
       "count": 1
     },
     "od/no-swallowed-catch": {
-      "count": 39
+      "count": 40
     },
     "unicorn/no-useless-fallback-in-spread": {
       "count": 1

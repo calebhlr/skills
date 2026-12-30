@@ -6,9 +6,7 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node
 import path from 'node:path';
 
 export function readRecord(file: string) {
-  try { return JSON.parse(readFileSync(file, 'utf8')); } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'ENOENT' ? undefined : null;
-  }
+  try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; }
 }
 
 export function persist(file: string, data: unknown) {
@@ -16,22 +14,16 @@ export function persist(file: string, data: unknown) {
     if (data === null) {
       rmSync(file, { force: true });
       rmSync(file + '.tmp', { force: true });
-      return true;
+      return;
     }
     mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
     writeFileSync(file + '.tmp', JSON.stringify(data), { mode: 0o600 });
     renameSync(file + '.tmp', file);
-    return true;
-  } catch { return false; }
-}
-
-export function validRelease(value: unknown) {
-  const prefix = BRAND.internal.sentryReleasePrefix + '@';
-  return typeof value === 'string' && value.startsWith(prefix) &&
-    /^\d+\.\d+\.\d+(?:-[\w.-]{1,64})?$/.test(value.slice(prefix.length));
+  } catch { /* Never block startup or shutdown. */ }
 }
 
 export function sessionHealth(dir: string, release: string, channel: string, send: (item: object) => void) {
+  const prefix = BRAND.internal.sentryReleasePrefix + '@';
   const file = path.join(dir, 'session.json');
   const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/;
   let current: { sid: string; started: string; end?: string; errors: number; crashed: boolean; did: string; release: string; channel: string } | undefined;
@@ -41,7 +33,8 @@ export function sessionHealth(dir: string, release: string, channel: string, sen
       const prev = readRecord(file);
       const did = uuid.test(prev?.did) ? prev.did : randomUUID();
       if (uuid.test(prev?.sid) && Number.isFinite(Date.parse(prev.started)) &&
-          validRelease(prev.release) && prev.channel === channel) {
+          typeof prev.release === 'string' && prev.release.startsWith(prefix) &&
+          /^\d+\.\d+\.\d+(?:-[\w.-]{1,64})?$/.test(prev.release.slice(prefix.length)) && prev.channel === channel) {
         const started = Date.parse(prev.started);
         const end = Date.parse(prev.end);
         const ended = Number.isFinite(end);

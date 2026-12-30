@@ -39,10 +39,6 @@ const ProviderSetupModal = lazyWithRetry(
   () => import('./ProviderSetupModal').then((m) => ({ default: m.ProviderSetupModal })),
   { name: 'ProviderSetupModal' },
 );
-const ExpandImageModal = lazyWithRetry(
-  () => import('./ExpandImageModal').then((m) => ({ default: m.ExpandImageModal })),
-  { name: 'ExpandImageModal' },
-);
 const Director3DWorkbench = lazyWithRetry(
   () =>
     import('@/components/workbenches/director3d/Director3DWorkbench').then((m) => ({
@@ -89,7 +85,6 @@ export function LazyModalHost() {
       {modal.kind === 'provider-setup' && (
         <ProviderSetupModal pendingAction={modal.pendingAction} />
       )}
-      {modal.kind === 'expand-image' && <ExpandImageModal key={modal.nodeId} nodeId={modal.nodeId} />}
       {modal.kind === 'director-3d' && <Director3DWorkbench nodeId={modal.nodeId} />}
       {modal.kind === 'video-editor' && <VideoEditorWorkbench nodeId={modal.nodeId} />}
     </LazyBoundary>

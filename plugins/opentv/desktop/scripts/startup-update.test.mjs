@@ -428,11 +428,11 @@ for (const reason of ['optional', 'offline', 'timeout', 'error', 'required']) {
     const pending = Promise.withResolvers();
     const checking = Promise.withResolvers();
     const check = client.checkForUpdates.bind(client);
-    let inFlight;
-    client.checkForUpdates = () => {
+    client.checkForUpdates = async () => {
       checking.resolve();
-      inFlight = pending.promise.then(() => reason === 'offline' ? null : check());
-      return inFlight;
+      await pending.promise;
+      if (reason === 'offline') return null;
+      return check();
     };
     fixture.create = () => client;
     if (reason === 'timeout') fixture.timeout = 20;
@@ -446,12 +446,7 @@ for (const reason of ['optional', 'offline', 'timeout', 'error', 'required']) {
     if (reason === 'error') pending.reject(new Error('invalid feed'));
     else if (reason !== 'timeout') pending.resolve();
     assert.equal(await result, reason === 'required');
-    if (reason === 'timeout') {
-      // The splash deadline leaves the updater running. Let it finish writing .updaterId before cleanup.
-      pending.resolve();
-      await inFlight;
-      assert.ok(calls.includes('feed'));
-    }
+    pending.resolve();
     assert.equal(windows.length, 1);
     assert.ok(windows[0].visible);
     assert.equal(windows[0].url, splashUrl(true, 'en-US', reason === 'required'));

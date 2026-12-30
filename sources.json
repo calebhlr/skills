@@ -40,6 +40,14 @@
           "repo": "multica-ai/andrej-karpathy-skills",
           "path": "skills/karpathy-guidelines",
           "license_note": "MIT, declarado no README e no plugin.json do autor"
+        },
+        {
+          "repo": "oalanicolas/skills",
+          "path": "deep-strategic-planning"
+        },
+        {
+          "repo": "oalanicolas/skills",
+          "path": "ai-first-company-diagnostic"
         }
       ]
     },
@@ -100,6 +108,10 @@
           "sha": "09dfbd91537b888136c9203dca4ffdee5a595c69",
           "frozen": "removida pelo autor em 31/07/2026",
           "extra_license": "LICENSE"
+        },
+        {
+          "repo": "oalanicolas/skills",
+          "path": "opus-5-5-converter"
         }
       ]
     },
@@ -162,6 +174,11 @@
         {
           "repo": "coreyhaines31/marketingskills",
           "path": "skills/ai-seo"
+        },
+        {
+          "repo": "oalanicolas/blog-template",
+          "path": ".claude/skills/generate-article",
+          "extra_license": "LICENSE"
         }
       ]
     },
@@ -478,6 +495,23 @@
         ".codex-plugin"
       ],
       "description": "Ilustração e animação com cara de desenho à mão, feitas em código: 32 estilos, filmes, explainers e arte web, com trilha, narração e legenda."
+    },
+    {
+      "name": "contexto-300k",
+      "repo": "oalanicolas/contexto-300k",
+      "path": ".",
+      "category": "metodo",
+      "exclude": [
+        "README.md",
+        "tests",
+        ".github",
+        ".gitattributes",
+        ".claude-plugin/marketplace.json",
+        "hooks/codex.json",
+        "hooks.json",
+        "plugin.json"
+      ],
+      "description": "Limita a conversa do Claude Code a 300 mil tokens e salva um handoff automático antes de cada compactação. Ajusta o settings.json sozinho a cada sessão."
     }
   ],
   "external": [

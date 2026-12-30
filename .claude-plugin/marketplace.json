@@ -51,6 +51,18 @@
       "category": "metodo"
     },
     {
+      "name": "deep-strategic-planning",
+      "source": "./plugins/deep-strategic-planning",
+      "description": "Analisa uma decisão estratégica de alto valor por 7 a 10 futuros e 12 lentes mentais e entrega um caminho escolhido (\"O Um\") com kill switch numérico, previsões verificáveis e um relatório HTML com o mapa clicável de caminhos e consequências. Também avalia a posição de um projeto frente ao…",
+      "category": "metodo"
+    },
+    {
+      "name": "ai-first-company-diagnostic",
+      "source": "./plugins/ai-first-company-diagnostic",
+      "description": "Audit a company's AI readiness and rank three profit-per-human-hour opportunities when a founder or team requests an operating diagnostic.",
+      "category": "metodo"
+    },
+    {
       "name": "writing-for-agents",
       "source": "./plugins/writing-for-agents",
       "description": "Writing documents for agents. Use when creating or editing skills, or modifying AGENTS.md or CLAUDE.md.",
@@ -90,6 +102,12 @@
       "name": "designing-workflow-skills",
       "source": "./plugins/designing-workflow-skills",
       "description": "[Congelada: removida pelo autor em 31/07/2026] Guides the design and structuring of workflow-based Claude Code skills with multi-step phases, decision trees, subagent delegation, and progressive disclosure. Use when creating skills that involve sequential pipelines, routing patterns, safety gates, task tracking, phased execution, or any…",
+      "category": "fabrica-de-skills"
+    },
+    {
+      "name": "opus-5-5-converter",
+      "source": "./plugins/opus-5-5-converter",
+      "description": "Convert prompts, system prompts, agent and subagent definitions, slash commands, CLAUDE.md files, skills and API integration prompts so they run well on Claude Opus 5.5, or write a new prompt for Opus 5.5 from a plain description of the need. Delivers the converted prompt, a conversion log, the…",
       "category": "fabrica-de-skills"
     },
     {
@@ -174,6 +192,12 @@
       "name": "ai-seo",
       "source": "./plugins/ai-seo",
       "description": "When the user wants to get cited and recommended in AI answers (ChatGPT, Perplexity, AI Overviews), or asks why AI cites a competitor, which content gets cited, or whether llms.txt or a page format is worth it: AEO, GEO, AI visibility, agent-readable sites. For technical and on-page SEO, see…",
+      "category": "copy-e-marketing"
+    },
+    {
+      "name": "generate-article",
+      "source": "./plugins/generate-article",
+      "description": "Pipeline completo para transformar um link de YouTube (ou um tema livre) num artigo publicado no blog, seguindo o esqueleto GEO fixo — Key Takeaways, 7–10 seções numeradas, FAQ, CTA — com todos os metadados e schemas JSON-LD preenchidos. Use sempre que o usuário mandar um link do YouTube pedindo…",
       "category": "copy-e-marketing"
     },
     {
@@ -317,7 +341,7 @@
     {
       "name": "emil-design-eng",
       "source": "./plugins/emil-design-eng",
-      "description": "Build and polish UI motion and the invisible details that make an interface feel great. Decides whether something should animate, then picks the tool, properties, easing, duration, and exit, and writes it. Use when adding or changing an animation, transition, hover or press state, when polishing a…",
+      "description": "Emil Kowalski's design-engineering philosophy for UI polish, component design, animation decisions, and the invisible details that make software feel great. Use when building or reviewing a UI component's interactions and polish (press and hover states, popover origin, tooltip timing, transitions…",
       "category": "design"
     },
     {
@@ -419,7 +443,7 @@
     {
       "name": "archify-pr",
       "source": "./plugins/archify-pr",
-      "description": "Explain git branch changes, diffs, GitHub pull requests and GitLab merge requests with architecture, workflow, sequence, ERD or lifecycle diagrams. Offer optional diagrams for material architecture, flow, schema or async-state changes. Build local packs by default. Publish stories or static…",
+      "description": "Explain git branch changes, diffs, GitHub pull requests and GitLab merge requests with architecture, workflow, sequence, ERD or lifecycle diagrams. Offer optional diagrams for material architecture, flow, schema or async-state changes. Build and attach Camo-safe dual-theme story or static diagrams…",
       "category": "codigo"
     },
     {
@@ -514,6 +538,12 @@
       "source": "./plugins/anidoodle",
       "description": "Ilustração e animação com cara de desenho à mão, feitas em código: 32 estilos, filmes, explainers e arte web, com trilha, narração e legenda.",
       "category": "video"
+    },
+    {
+      "name": "contexto-300k",
+      "source": "./plugins/contexto-300k",
+      "description": "Limita a conversa do Claude Code a 300 mil tokens e salva um handoff automático antes de cada compactação. Ajusta o settings.json sozinho a cada sessão.",
+      "category": "metodo"
     },
     {
       "name": "mem",

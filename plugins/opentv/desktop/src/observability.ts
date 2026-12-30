@@ -9,8 +9,6 @@ import { nativeStrings, type NativeLocale } from './i18n.ts';
 import { DesktopLogger } from './logger.ts';
 import { createReporter, endpoints, type Role } from './sentry.ts';
 import { isRecoveryPage } from './recoveryPage.ts';
-import { sidecarFacts } from './sidecar-failure.ts';
-import { sidecarErrno } from '../../shared/sidecar-errno.ts';
 import { readRecord } from './sentry-session.ts';
 
 declare const __OPENTV_SENTRY_DSN__: string;
@@ -70,18 +68,16 @@ export function startDiagnostics(options: {
         'sentry[tags][release_channel]': channel, 'sentry[tags][incident_id]': id,
         'sentry[tags][host_platform]': process.platform, 'sentry[tags][host_arch]': process.arch,
         'sentry[tags][shell_version]': version,
-        'sentry[tags][product_domain]': 'opentv', 'sentry[tags][app]': 'desktop',
       },
     });
   } catch { logger.log('main', 'warn', 'crashpad_unavailable'); }
-  let gpuInfo: ReturnType<typeof import('./gpu-snapshot.ts').gpuContext>;
   let gpu: ReturnType<typeof import('./gpu-snapshot.ts').gpuSnapshot> | undefined;
   const reporter = createReporter({
     // Persist pre-ready faults immediately. Let Chromium choose the system proxy
     // or DIRECT for the ingest URL, including per-host PAC and bypass rules.
     ready: app.whenReady(),
     transport: (url, init) => session.defaultSession.fetch(url, init),
-    gpu: () => gpuInfo,
+    gpu: () => gpu,
     dsn, version, channel, dir: path.join(logs, 'sentry'), ids,
     allowed: () => gate?.isDiagnosticsActive() === true, hasDump: time => dumps(crashDumps).some(d => d.time >= time),
   });
@@ -109,7 +105,7 @@ export function startDiagnostics(options: {
   let exporting = false;
   let processCrashRecorded = false;
 
-  function capture(role: Role, reason: string, error: unknown, fatal = true, code?: number | null, facts?: Record<string, string>) {
+  function capture(role: Role, reason: string, error: unknown, fatal = true, code?: number | null) {
     if (fatal && (role === 'renderer' || role === 'sidecar')) processCrashRecorded = true;
     const fault = validatedFault(error, ids);
     logger.log(role === 'renderer' || role === 'sidecar' ? role : 'main', 'error', reason, { role, code, ...fault, incidentId: id });
@@ -119,9 +115,7 @@ export function startDiagnostics(options: {
     }
     const localOnly = reason === 'unhandled_rejection' && role === 'renderer' &&
       (error as { localOnly?: unknown } | null)?.localOnly === true;
-    // Unsigned hex keeps Windows NTSTATUS values such as 0xc0000005 searchable.
-    reporter.capture(role, reason, fault, id, fatal, localOnly,
-      Number.isInteger(code) ? { ...facts, exit_code: '0x' + (code! >>> 0).toString(16) } : facts);
+    reporter.capture(role, reason, fault, id, fatal, localOnly);
   }
 
   function showMessage(message: MessageBoxOptions, win = options.window()) {
@@ -135,11 +129,13 @@ export function startDiagnostics(options: {
     const t = nativeStrings[language];
     try {
       const snapshot = marker;
+      const shipIt = process.platform === 'darwin' ? path.join(app.getPath('home'), 'Library', 'Caches',
+        channel === 'stable' ? 'io.opentv.desktop.ShipIt' : 'io.opentv.desktop.candidate.ShipIt', 'ShipIt_stderr.log') : undefined;
       const { saveDiagnostics } = await import('./diagnostic-export.ts');
       await saveDiagnostics({
-        logs, crashDumps, incidentId: snapshot?.incidentId ?? id, version, channel, gpu, marker: snapshot,
+        shipIt, logs, crashDumps, incidentId: snapshot?.incidentId ?? id, version, channel, gpu, marker: snapshot,
       }, {
-        home: () => app.getPath('home'), locale: language, cancel: t.cancel, parent, window: options.window, dialog, confirm: showMessage,
+        locale: language, cancel: t.cancel, parent, window: options.window, dialog, confirm: showMessage,
         archive: () => options.archive(client),
       });
     } catch {
@@ -197,18 +193,11 @@ export function startDiagnostics(options: {
   }
   app.on('child-process-gone', (_event, details) => {
     if (options.stopping() || details.reason === 'clean-exit' || details.reason === 'killed') return;
-    // Windows ends our child processes after confirming sign-out. That is not a crash.
-    if (windowsEnded()) return logger.log('main', 'info', 'child_exit_after_session_end', { code: details.exitCode });
     if (details.type === 'GPU') {
       void handleGraphicsCrash().catch(() => logger.log('main', 'warn', 'graphics_recovery_unavailable'));
     }
-    // Identify the service without sending its free-form display name.
-    const service = details.serviceName;
-    capture(details.type === 'GPU' ? 'gpu' : 'child', details.reason, null, true, details.exitCode, {
-      process_type: details.type, ...(service && /^[\w.]{1,64}$/.test(service) && { service_name: service }),
-    });
+    capture(details.type === 'GPU' ? 'gpu' : 'child', details.reason, null, true, details.exitCode);
   });
-  const windowsEnded = () => ended && process.platform === 'win32';
   // OS logout may terminate the process without delivering will-quit.
   function endSession() {
     if (ended) return;
@@ -230,7 +219,7 @@ export function startDiagnostics(options: {
   // describe one outage. Preserve the first cause until a healthy boot.
   let sidecarFault = false;
   let wasReady = false;
-  function sidecarFailure(reason: string, fault: unknown = null, code?: number | null, facts?: Record<string, string>) {
+  function sidecarFailure(reason: string, fault: unknown = null, code?: number | null) {
     if (options.stopping()) return;
     if (sidecarFault) {
       logger.log('sidecar', 'warn', 'recovery_pending', { reason, code });
@@ -238,7 +227,7 @@ export function startDiagnostics(options: {
     }
     sidecarFault = true;
     if (wasReady) stability?.health('down');
-    capture('sidecar', reason, fault, true, code, facts);
+    capture('sidecar', reason, fault, true, code);
   }
   return {
     logger, incidentId: id, exportArchive, openLogs, endSession,
@@ -251,11 +240,10 @@ export function startDiagnostics(options: {
         sidecarFault = false;
       },
       message(message: unknown) {
-        const entry = message as { type: string; reason: string; fault: unknown; errno?: unknown; scope: string; category: string; status?: number; stallMs?: number; stallSince?: number };
+        const entry = message as { type: string; reason: string; fault: unknown; scope: string; category: string; status?: number; stallMs?: number; stallSince?: number };
         if (message === 'opentv:consent-changed') refreshConsent();
         if (entry?.type === 'fault' && sidecarFaults.some(reason => reason === entry.reason)) {
-          const errno = entry.reason === 'startup_failed' ? sidecarErrno(entry.errno) : undefined;
-          sidecarFailure(entry.reason, entry.fault, undefined, errno ? { sidecar_errno: errno } : undefined);
+          sidecarFailure(entry.reason, entry.fault);
         }
         if (entry?.type === 'diagnostic' && /^[a-z_]{1,24}$/.test(entry.scope) && /^[a-z_]{1,32}$/.test(entry.category)) {
           if (stability && entry.scope === 'server_error' && entry.category === 'timeout' && typeof entry.stallMs === 'number') {
@@ -267,7 +255,6 @@ export function startDiagnostics(options: {
         }
       },
       exited(code: number | null, signal: NodeJS.Signals | null) {
-        if (windowsEnded()) return logger.log('sidecar', 'info', 'exit_after_session_end', { code, signal });
         sidecarFailure(signal ?? 'unexpected_exit', null, code);
       },
     },
@@ -293,14 +280,14 @@ export function startDiagnostics(options: {
       void import('./diagnostic-monitor.ts').then(({ startMonitor }) => {
         if (ended || options.stopping()) return;
         stability = startMonitor(app, powerMonitor, logger, channel === 'stable' ? options.tracker : undefined,
-          gate, reporter, id, (snapshot, context) => { gpu = snapshot; gpuInfo = context; });
+          gate, reporter, id, snapshot => { gpu = snapshot; });
       }).catch(() => logger.log('main', 'warn', 'stability_monitor_unavailable'));
     },
     async startupFailed(error: unknown) {
       // A failed health check or navigation can be a consequence of an
       // already recorded process crash. Retain that original role and stack.
       if (!processCrashRecorded) {
-        capture('main', 'startup_failed', faultSummary(error), true, undefined, sidecarFacts(error));
+        capture('main', 'startup_failed', faultSummary(error));
       }
       // The outbox is durable. A stalled proxy must not delay the failure dialog or quit.
       await showStartupFailure();

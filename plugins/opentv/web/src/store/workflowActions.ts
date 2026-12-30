@@ -51,9 +51,8 @@ export async function runNode(
   const get = store.getState;
   const set = store.setState;
 
-  const { activeProjectId, activeCanvasId, canvases, locale, accountStatus, providers, models, modelsLoaded, modelsStatus, modelWarnings, bootstrapped } = get();
+  const { activeProjectId, activeCanvasId, canvases, locale, accountStatus, providers, models, bootstrapped } = get();
   if (!activeProjectId || !activeCanvasId) return;
-  const isCompleteCatalog = modelsStatus === 'ready' && modelsLoaded && !modelWarnings.some(w => !w.modality || w.modality === 'video');
   const currentCanvas = canvases[canvasKey(activeProjectId, activeCanvasId)];
   const {
     applyNodeOverrides, validateCanvasNodeInputs, needsProviderSetupForNode, setupProvider, reviewRow, reviewBeforeRun,
@@ -95,7 +94,6 @@ export async function runNode(
   // saving canvas, optimistic running state, or creating any job.
   const activeEntities = get().getActiveProject()?.entities;
   const mediaHealth = get().canvasMediaHealth[canvasKey(activeProjectId, activeCanvasId)];
-  const requestedNode = targetNode ? applyNodeOverrides(targetNode, overrides) : targetNode;
   const needsReview = Boolean(!recoveringMedia && currentCanvas && targetNode && !Object.keys(overrides ?? {}).length &&
     reviewRow(currentCanvas, targetNode, models, new Set([nodeId]), activeProject?.aspectRatio).state !== 'run');
   if (targetNode && !recoveringMedia) {
@@ -104,7 +102,6 @@ export async function runNode(
       locale,
       entities: activeEntities,
       models,
-      completeCatalog: isCompleteCatalog,
       mediaHealth,
     });
     if (validationIssue && !(needsReview && validationIssue.code === 'image_reference_model_conflict')) {
@@ -122,6 +119,8 @@ export async function runNode(
       return;
     }
   }
+
+  const requestedNode = targetNode ? applyNodeOverrides(targetNode, overrides) : targetNode;
   const promptForProvider = (revision?: string, forceSetup = false, providerId?: string) => {
     set({
       modal: {
@@ -243,8 +242,7 @@ export async function runNode(
     requestedNode?.type === 'video' && (isOpenDesignVideo || hasOtherActiveVideo)
       ? 'queued'
       : 'running';
-  // Only the server knows whether a recovery owns the selection or just appends history.
-  if (!recoveringMedia && onTarget()) get().updateNode(
+  if (onTarget()) get().updateNode(
     nodeId,
     {
       status: optimisticStatus,
@@ -262,7 +260,7 @@ export async function runNode(
     if (res.canvas) {
       applyRemoteCanvas(activeProjectId, activeCanvasId, res.canvas);
       const result = res.canvas.nodes.find(node => node.id === nodeId);
-      if (!recoveringMedia && onTarget() && targetNode && result && res.job?.status === 'completed' &&
+      if (onTarget() && targetNode && result && res.job?.status === 'completed' &&
           unchangedOutput(targetNode.data, result.data)) {
         get().pushToast(locale === 'zh-CN' ? '已重新生成，内容无变化' : 'Regenerated. The content is unchanged.', 'info');
       }
@@ -282,7 +280,7 @@ export async function runNode(
     const errorCode = classifyNodeError(err);
     const limitCode = errorCode ?? (err instanceof ApiError && err.status === 409 ? 'CANVAS_REVISION_CONFLICT' : undefined);
     const limit = limitCode ? mediaLimitMessage(limitCode, locale === 'zh-CN') : undefined;
-    const canUpdate = !recoveringMedia && onTarget() && !hasUnsavedChanges(canvasKey(activeProjectId, activeCanvasId));
+    const canUpdate = onTarget() && !hasUnsavedChanges(canvasKey(activeProjectId, activeCanvasId));
     if (err instanceof JobCancelledError) {
       if (canUpdate) {
         const latestNode = get().canvases[canvasKey(activeProjectId, activeCanvasId)]?.nodes.find((n) => n.id === nodeId) ?? targetNode;
@@ -357,8 +355,6 @@ export async function runNode(
       set({ sessionExpired: true });
     }
     get().pushToast(msg, 'error', linkBilling(err));
-  } finally {
-    if (recoveringMedia) refreshRemoteCanvas(activeProjectId, activeCanvasId);
   }
 }
 
@@ -672,7 +668,6 @@ export async function recoverVideoOrder(
   } catch (err) {
     get().pushToast(err instanceof Error ? err.message : copy.recoveryError, 'error');
   } finally {
-    if (order.batch && get().health?.mediaBatches) ctx.refreshRemoteCanvas(project.id, order.canvasId);
     void get().refreshProjects();
   }
 }
@@ -725,15 +720,12 @@ export async function cancelJob(
       }
     }
     const task = res.job?.videoTask;
-    if (wasQueued && !res.job?.dispatched && !res.job?.videoDispatch && !task) {
+    if (wasQueued && !res.job?.videoDispatch && !task) {
       get().pushToast(copy.queuedCancelledToast, 'info');
     } else if (res.job?.videoDispatch?.status === 'stopped') {
       get().pushToast(copy.stoppedDuringSubmit(res.job.videoDispatch.workspaceId || copy.original), 'warning');
     } else if (task) {
       get().pushToast(copy.stoppedToast(task.workspaceId || copy.original), 'warning');
-      void get().refreshProjects();
-    } else if (res.job?.dispatched) {
-      get().pushToast(copy.stopped, 'warning');
       void get().refreshProjects();
     } else {
       get().pushToast(get().locale === 'zh-CN' ? '已取消任务' : 'Job cancelled', 'info');

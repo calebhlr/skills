@@ -33,9 +33,6 @@ export function rejectedInputImage(error: unknown) {
 
 export function mutationMessage(error: unknown, action: McpRetryAction, importing: boolean): string {
   if (error instanceof MediaNodeBusyError && error.needsChoice) return error.message;
-  if (error instanceof CanvasRevisionConflictError && error.turnLocked) {
-    return 'Canvas revision conflict: the canvas changed outside this turn, so writes are closed for this turn. Stop and wait for a new message from the user.';
-  }
   if (action === 'cancelled') return importing ? 'Import stopped. Check project assets before importing again.' : cancelled;
   if (rejectedInputImage(error)) return inputImageMessage;
   if (action === 'fix_input') return 'Invalid arguments. Check the tool input schema.';
@@ -52,11 +49,7 @@ export function mutationMessage(error: unknown, action: McpRetryAction, importin
     return 'Select an available model or switch workspaces.' + (models.length ? ' Available: ' + models.join(', ') : '');
   }
   if (error instanceof NodeValidationError && error.code) {
-    const base = validationMessage(error.code, 'zh-CN') + ' ' + validationMessage(error.code, 'en-US');
-    if (error.code === 'consistency_character_ambiguous' && error.message && !error.message.includes(base)) {
-      return error.message + ' ' + validationMessage(error.code, 'en-US');
-    }
-    return base;
+    return validationMessage(error.code, 'zh-CN') + ' ' + validationMessage(error.code, 'en-US');
   }
   if (error instanceof NodeValidationError) return 'Invalid node configuration. Check the node inputs and model settings.';
   if (importing) return 'Import failed. Check project assets, file access, format and attachment target before importing again.';
@@ -99,24 +92,6 @@ export function toolFailure(error: unknown, message: string, retry: Record<strin
     };
   }
   if (error instanceof CanvasRevisionConflictError) {
-    if (error.turnLocked) {
-      const restRetry = { ...retry };
-      delete restRetry.retryAction;
-      const payload = {
-        ...restRetry,
-        retryable: false,
-        error: message,
-        code: error.code,
-        ...(CANVAS_REVISION_PATTERN.test(error.expectedRevision) ? { expectedRevision: error.expectedRevision } : {}),
-        ...(CANVAS_REVISION_PATTERN.test(error.currentRevision) ? { currentRevision: error.currentRevision } : {}),
-        hint: 'The canvas changed outside this turn, so writes are closed for this turn. Do not refresh or retry writes; stop and wait for a new message from the user.',
-      };
-      return {
-        isError: true,
-        content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }],
-        structuredContent: payload,
-      };
-    }
     const payload = {
       ...retry,
       error: message,

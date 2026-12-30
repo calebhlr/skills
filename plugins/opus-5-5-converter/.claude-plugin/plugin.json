@@ -1,0 +1,12 @@
+{
+  "name": "opus-5-5-converter",
+  "description": "Convert prompts, system prompts, agent and subagent definitions, slash commands, CLAUDE.md files, skills and API integration prompts so they run well on Claude Opus 5.5, or write a new prompt for Opus 5.5 from a plain description of the need. Delivers the converted prompt, a conversion log, the…",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/oalanicolas/skills",
+  "keywords": [
+    "fabrica-de-skills"
+  ]
+}

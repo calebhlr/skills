@@ -362,18 +362,18 @@ export const Director3DWorkbench: React.FC<Director3DWorkbenchProps> = ({ nodeId
 
   const handleUndo = useCallback(() => {
     if (undoStack.length === 0 || !effectiveNodeId) return;
-    viewportRef.current?.cancelCameraDrag();
+    const prev = undoStack[undoStack.length - 1];
     setUndoStack((s) => s.slice(0, -1));
     setRedoStack((s) => [...s, lastCommittedRef.current]);
-    updateNode(effectiveNodeId, { stage3d: undoStack[undoStack.length - 1] });
+    updateNode(effectiveNodeId, { stage3d: prev });
   }, [undoStack, effectiveNodeId, updateNode]);
 
   const handleRedo = useCallback(() => {
     if (redoStack.length === 0 || !effectiveNodeId) return;
-    viewportRef.current?.cancelCameraDrag();
+    const next = redoStack[redoStack.length - 1];
     setRedoStack((s) => s.slice(0, -1));
     setUndoStack((s) => [...s, lastCommittedRef.current]);
-    updateNode(effectiveNodeId, { stage3d: redoStack[redoStack.length - 1] });
+    updateNode(effectiveNodeId, { stage3d: next });
   }, [redoStack, effectiveNodeId, updateNode]);
 
   // Keyboard shortcuts (W/E/R, Undo/Redo, Escape)

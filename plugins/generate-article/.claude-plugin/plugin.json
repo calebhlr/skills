@@ -1,0 +1,12 @@
+{
+  "name": "generate-article",
+  "description": "Pipeline completo para transformar um link de YouTube (ou um tema livre) num artigo publicado no blog, seguindo o esqueleto GEO fixo — Key Takeaways, 7–10 seções numeradas, FAQ, CTA — com todos os metadados e schemas JSON-LD preenchidos. Use sempre que o usuário mandar um link do YouTube pedindo…",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/oalanicolas/blog-template",
+  "keywords": [
+    "copy-e-marketing"
+  ]
+}

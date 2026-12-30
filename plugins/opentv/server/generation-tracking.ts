@@ -62,7 +62,6 @@ export class GenerationTrace {
     return { failedNodeType, failureStage: this.stage, failedGenerationId: this.started ? this.id : undefined };
   }
   get started() { return this.input !== undefined; }
-  get resolvedProviderKind() { return this.providerKind; }
 
   start(input: Start) {
     if (this.input) return;

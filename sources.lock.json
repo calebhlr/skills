@@ -34,6 +34,16 @@
     "repo": "multica-ai/andrej-karpathy-skills",
     "path": "skills/karpathy-guidelines"
   },
+  "deep-strategic-planning": {
+    "pack": "metodo",
+    "repo": "oalanicolas/skills",
+    "path": "deep-strategic-planning"
+  },
+  "ai-first-company-diagnostic": {
+    "pack": "metodo",
+    "repo": "oalanicolas/skills",
+    "path": "ai-first-company-diagnostic"
+  },
   "writing-for-agents": {
     "pack": "fabrica-de-skills",
     "repo": "mattpocock/skills",
@@ -72,6 +82,11 @@
     "path": "plugins/workflow-skill-design/skills/designing-workflow-skills",
     "commit": "09dfbd91537b888136c9203dca4ffdee5a595c69",
     "frozen": "removida pelo autor em 31/07/2026"
+  },
+  "opus-5-5-converter": {
+    "pack": "fabrica-de-skills",
+    "repo": "oalanicolas/skills",
+    "path": "opus-5-5-converter"
   },
   "humanizer": {
     "pack": "copy-e-marketing",
@@ -142,6 +157,11 @@
     "pack": "copy-e-marketing",
     "repo": "coreyhaines31/marketingskills",
     "path": "skills/ai-seo"
+  },
+  "generate-article": {
+    "pack": "copy-e-marketing",
+    "repo": "oalanicolas/blog-template",
+    "path": ".claude/skills/generate-article"
   },
   "ig-audit": {
     "pack": "instagram",
@@ -411,5 +431,9 @@
   "anidoodle": {
     "repo": "alexgreensh/anidoodle",
     "path": "plugins/anidoodle"
+  },
+  "contexto-300k": {
+    "repo": "oalanicolas/contexto-300k",
+    "path": "."
   }
 }

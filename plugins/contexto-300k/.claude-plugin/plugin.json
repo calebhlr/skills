@@ -1,0 +1,10 @@
+{
+  "name": "contexto-300k",
+  "description": "Handoff automático antes da compactação no Claude Code, no Codex e no Antigravity, com limite de 300 mil tokens no Claude Code.",
+  "author": {
+    "name": "Alan Nicolas",
+    "url": "https://www.youtube.com/@oalanicolas"
+  },
+  "license": "MIT",
+  "hooks": "./hooks/claude.json"
+}

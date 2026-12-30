@@ -52,7 +52,6 @@ interface NodeFrameProps {
   layoutSignature?: string;
   eyebrowRight?: string;
   onPreview?: () => void;
-  onExpand?: () => void;
   retryPreview?: () => void;
   children: React.ReactNode;
 }
@@ -68,7 +67,6 @@ export const NodeFrame: React.FC<NodeFrameProps> = ({
   layoutSignature,
   eyebrowRight,
   onPreview,
-  onExpand,
   retryPreview,
   children,
 }) => {
@@ -105,7 +103,7 @@ export const NodeFrame: React.FC<NodeFrameProps> = ({
   const isMultiSelect = useAppStore((s) => s.selectedNodeIds.length > 1);
   const active = useAppStore((s) => s.selectedNodeIds.length === 1 && s.selectedNodeId === id);
   const runNode = useAppStore((s) => s.runNode);
-  const { groupSelected, activeConnect, pendingConnect, directorBranches, onPortQuickAdd } = useCanvasInteraction();
+  const { activeConnect, pendingConnect, directorBranches, onPortQuickAdd } = useCanvasInteraction();
   const updateNodeInternals = useUpdateNodeInternals();
   const nodeRootRef = useRef<HTMLDivElement | null>(null);
   const leftHandleRef = useRef<HTMLDivElement | null>(null);
@@ -369,7 +367,7 @@ export const NodeFrame: React.FC<NodeFrameProps> = ({
         'otv-node',
         mediaFrameless && 'otv-node-frameless',
         wide && 'wide',
-        selected && !groupSelected && 'selected',
+        selected && 'selected',
         isActive && 'running',
         isQueued && 'queued',
         isError && 'error',
@@ -423,15 +421,14 @@ export const NodeFrame: React.FC<NodeFrameProps> = ({
         </div>
       </div>
 
-      {!activeConnect && !groupSelected && !isMultiSelect && (hovered || active) && (
-        <NodeActions video={nodeType === 'video' ? data : undefined}
+      {!activeConnect && !isMultiSelect && (hovered || active) && (
+        <NodeActions
           id={id}
           hovered={hovered}
           busy={isBusy || isUploading}
           queued={isQueued}
           runDisabledReason={runDisabledReason}
           onPreview={previewKey && readyPreview !== previewKey ? undefined : onPreview}
-          onExpand={previewKey && readyPreview !== previewKey ? undefined : onExpand}
         />
       )}
 

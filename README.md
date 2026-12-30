@@ -30,6 +30,7 @@ Cada skill é um plugin próprio, então dá pra ligar uma por uma. A categoria 
 | codigo | webapp-testing, mcp-builder, web-artifacts-builder, referencia-api, rederive |
 | video (+) | video-shotcraft, viral-hook-launch, watch, explainer-video e opentv (plugins inteiros) |
 | design (+) | deslop-ui, icon-design, motion-design |
+| oalanicolas | deep-strategic-planning, ai-first-company-diagnostic, opus-5-5-converter, generate-article, contexto-300k (plugin inteiro) |
 | motion | reanimate, motionmaxxing, cinetic-studio, cinetic, anidoodle (plugin inteiro) |
 | codigo (+) | browser-use, security-audit, modern-web-guidance, archify, archify-pr |
 | produto | pm-product-discovery, pm-product-strategy, pm-execution, pm-market-research, pm-go-to-market, pm-marketing-growth, pm-data-analytics, pm-ai-shipping, pm-toolkit (plugins inteiros do phuryn/pm-skills) |
