@@ -18,7 +18,6 @@ import { resolveMappedOpenDesignModel, shouldShowCatalogErrorNotice } from './no
 import React, { use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { animateSpinner } from '@/utils/animateSpinner';
-import { formatUserError } from '@/utils/errorDisplay';
 import RiAddLine from 'open-design-ui/icons/add-line';
 import RiAiGenerate3dLine from 'open-design-ui/icons/ai-generate-3d-line';
 import RiArrowDownSLine from 'open-design-ui/icons/arrow-down-s-line';
@@ -85,11 +84,10 @@ import {
   connectedImageAssets,
   normalizeAudioMode,
   normalizeImageMode,
-  resolveCanvasVideoMode,
+  normalizeVideoMode, resolveCanvasVideoMode,
   validateCanvasNodeInputs,
   validateCanvasNodeMediaHealth,
 } from '@shared/node-validation';
-import { resolveEffectiveNodeSpecs } from '@shared/canvas-node-specs';
 import { dockSpecChoices, reconcileDockSelection } from './dockSpecChoices';
 import {
   canonicalizeVideoMode,
@@ -157,7 +155,6 @@ import {
   type IncompatibleModelEntry,
 } from './DockModelPickerContent';
 import { ImageSpecPopoverContent, VideoSpecPopoverContent } from './DockSpecControls';
-import { DockAudioSpecSection } from './DockAudioSpecSection';
 import { DockPortraitHint } from './DockPortraitHint';
 import { RatioGlyph } from './RatioGlyph';
 import { MediaRetryActions, useMediaRetry } from './MediaRetryActions';
@@ -894,6 +891,7 @@ const StandardNodeParamDock: React.FC<NodeParamDockProps> = ({
   const stitchCanvas = useAppStore((s) => s.stitchCanvas);
   const openDirector3D = useAppStore((s) => s.openDirector3D);
   const openVideoEditor = useAppStore((s) => s.openVideoEditor);
+  const uploadAsset = useAppStore((s) => s.uploadAsset);
   const pushToast = useAppStore((s) => s.pushToast);
   const pushHistorySnapshot = useAppStore((s) => s.pushHistorySnapshot);
   const requestFocusNode = useAppStore((s) => s.requestFocusNode);
@@ -1100,39 +1098,48 @@ const StandardNodeParamDock: React.FC<NodeParamDockProps> = ({
     : scaleOptions
     ? (isZh ? '当前规格不支持，请重新选择放大倍率。' : 'Unsupported setting. Select a new scale.')
     : (isZh ? '当前规格不支持，请重新选择输出分辨率。' : 'Unsupported setting. Select a new output resolution.');
-  const { autoSize, displayData: rawDisplayData, allowedAspectRatios, allowedResolutions, allowedDurations } = useMemo(
+  const { specMode, autoSize, displayData, allowedAspectRatios, allowedResolutions, allowedDurations } = useMemo(
     () => dockSpecChoices(node, effectiveModel, canvas, activeProjectEntities, projectAspectRatio),
     [node, effectiveModel, canvas, activeProjectEntities, projectAspectRatio],
   );
-  const effectiveSpecs = useMemo(
-    () =>
-      resolveEffectiveNodeSpecs(node, {
-        canvas,
-        model: effectiveModel,
-        catalog: completeCatalog ? models : undefined,
-        entities: activeProjectEntities,
-        projectAspectRatio,
-        preserveInvalidSaved: true,
-      }),
-    [node, canvas, effectiveModel, completeCatalog, models, activeProjectEntities, projectAspectRatio],
-  );
-  const displayData = useMemo(
-    () => ({
-      ...rawDisplayData,
-      ...(effectiveSpecs.mode !== undefined && !rawDisplayData.mode?.trim() ? { mode: effectiveSpecs.mode } : {}),
-      ...(effectiveSpecs.aspectRatio !== undefined ? { aspectRatio: effectiveSpecs.aspectRatio } : {}),
-      ...(!autoSize && effectiveSpecs.resolution !== undefined ? { resolution: effectiveSpecs.resolution } : {}),
-      ...(effectiveSpecs.durationSec !== undefined ? { durationSec: effectiveSpecs.durationSec } : {}),
-    }),
-    [rawDisplayData, autoSize, effectiveSpecs],
-  );
-  const effectiveSpecNode = useMemo(() => ({ ...node, data: displayData }), [node, displayData]);
+
+  const [openedForPreflight] = useState(() => {
+    const state = useAppStore.getState();
+    return state.workflowErrors?.numbers.has(node.id) || state.runInputFocus?.nodeId === node.id;
+  });
 
   function reconcileDockParams(data: CanvasNode['data'], model?: ModelDescriptor) {
     return reconcileDockSelection(node, model, effectiveModel, data, canvas, activeProjectEntities, projectAspectRatio);
   }
 
-  const nodeModelCheck = useNodeRunAvailability(effectiveSpecNode);
+  useEffect(() => {
+    if (openedForPreflight) return;
+    if (node.type !== 'image' && node.type !== 'video') return;
+    if (!effectiveModel && (node.type === 'image' || modelId)) return;
+    const patch = reconcileDockParams(node.data, effectiveModel);
+    // Selecting a Director recording or its restyle node must preserve the cinema
+    // frame. Explicit model/ratio changes still use the model's supported ratios.
+    if (node.type === 'video' && node.data.aspectRatio === '2.39:1') {
+      delete patch.aspectRatio;
+    }
+    if (Object.keys(patch).length > 0) {
+      updateNode(node.id, patch);
+    }
+  }, [
+    openedForPreflight,
+    node.id,
+    node.type,
+    modelId,
+    specMode,
+    node.data.mode,
+    node.data.aspectRatio,
+    node.data.resolution,
+    node.data.durationSec,
+    effectiveModel,
+    updateNode,
+  ]);
+
+  const nodeModelCheck = useNodeRunAvailability(node);
   const alternative = !nodeModelCheck.ready && nodeModelCheck.alternatives?.[0];
   const catalogPending = !nodeModelCheck.ready && nodeModelCheck.kind === 'catalog_pending';
   const catalogLabel = nodeModelCheck.catalogState === 'loading'
@@ -1157,11 +1164,10 @@ const StandardNodeParamDock: React.FC<NodeParamDockProps> = ({
     [canvas, node, locale, activeProjectEntities, models, completeCatalog, canvasMediaHealth],
   );
   const isAudioNode = node.type === 'audio';
-  const audioMode = normalizeAudioMode(
-    node.data.mode,
-    node.data.audioTrackKind,
-    node.data.model,
-  );
+  const audioMode =
+    node.data.mode === 'text-to-sfx' || node.data.mode === 'text-to-music'
+      ? node.data.mode
+      : 'text-to-speech';
   const supportsTtsVoice =
     isAudioNode &&
     audioMode === 'text-to-speech' &&
@@ -1207,21 +1213,15 @@ const StandardNodeParamDock: React.FC<NodeParamDockProps> = ({
   );
   const videoProvider = node.type === 'video'
     ? providers.find(provider => provider.id === (node.data.providerId || currentModel?.providerId)) : undefined;
-  const resolved = compatibleVideoModel(models, node.data.model, node.data.providerId);
-  const activeVideoMode =
-    node.type !== 'video'
-      ? undefined
-      : resolveCanvasVideoMode(
-          canvas,
-          node,
-          videoMediaInputs.imageCount > 0,
-          resolved,
-          videoMediaInputs.videoCount > 0,
-          completeCatalog ? models : undefined,
-        );
   const arkMode = videoProvider?.kind === 'openai-compatible' && modelId &&
     isArkVideoModel(videoProvider.id, videoProvider.baseUrl ?? '', currentModel?.id ?? modelId)
-    ? activeVideoMode : undefined;
+    ? resolveCanvasVideoMode(canvas, node) : undefined;
+  const resolved = compatibleVideoModel(models, node.data.model, node.data.providerId);
+  const fallback = arkMode ?? normalizeVideoMode(node.data.mode, modelId);
+  const activeVideoMode = node.type !== 'video' ? undefined
+    : !node.data.mode?.trim() && (resolved?.compatible?.protocol === 'openai-videos' || fallback === 'video-to-video')
+      ? resolveCanvasVideoMode(canvas, node, videoMediaInputs.imageCount > 0, resolved, videoMediaInputs.videoCount > 0,
+          completeCatalog ? models : undefined) : fallback;
   const strictVideoMode = activeVideoMode && isStrictVideoTaskMode(activeVideoMode) ? activeVideoMode : undefined;
   const sync = strictVideoMode === 'lipsync' && currentModel?.compatible?.protocol === 'sync-lipsync';
   const filteredModels = useMemo(() => {
@@ -1445,25 +1445,20 @@ const StandardNodeParamDock: React.FC<NodeParamDockProps> = ({
     );
   };
 
-  const handleUploadToNode = async (input: HTMLInputElement) => {
-    const files = Array.from(input.files ?? []);
-    input.value = '';
-    if (files.length === 0 || !activeProjectId) return;
-    const uploaded: AssetRef[] = [], failed: string[] = [];
-    for (const file of files) {
-      try {
-        const asset = await useAppStore.getState().uploadAsset(activeProjectId, file, { role: 'reference' });
+  const handleUploadToNode = async (files: FileList | null) => {
+    if (!files || files.length === 0 || !activeProjectId) return;
+    try {
+      const uploaded = [];
+      for (const f of Array.from(files)) {
+        const asset = await uploadAsset(activeProjectId, f, { role: 'reference' });
         uploaded.push(videoReferenceAsset(asset, activeVideoMode));
-      } catch (error) {
-        failed.push(`${file.name} (${formatUserError(error, locale, { context: 'toast' })})`);
       }
+      const prevInputs = node.data.inputAssets ?? [];
+      updateNode(node.id, { inputAssets: [...prevInputs, ...uploaded] });
+      pushToast(isZh ? `已添加 ${uploaded.length} 个参考素材` : `Attached ${uploaded.length} asset(s)`, 'success');
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Upload failed', 'error');
     }
-    const state = useAppStore.getState();
-    if (state.activeProjectId !== activeProjectId || state.activeCanvasId !== activeCanvasId) return;
-    const latestNode = state.getActiveCanvas()?.nodes.find((n) => n.id === node.id);
-    if (!latestNode) return;
-    if (uploaded.length) updateNode(node.id, { inputAssets: [...(latestNode.data.inputAssets ?? []), ...uploaded] });
-    pushToast({ formatted: translations.referenceUploadResult(uploaded.length, failed) }, failed.length ? 'error' : 'success');
   };
 
   const insertReference = (
@@ -1636,7 +1631,7 @@ const StandardNodeParamDock: React.FC<NodeParamDockProps> = ({
       new Set((canvas?.edges ?? []).filter((e) => e.target === node.id).map((e) => e.source)),
     [canvas?.edges, node.id],
   );
-  const selectedMode = activeVideoMode ?? (isAudioNode ? audioMode : node.data.mode);
+  const selectedMode = activeVideoMode ?? node.data.mode;
   const canSelectTake = showTakeSelector(takes.length, hasScriptShots, selectedMode);
   const takeCost = cost != null && cost > 0 ? `$${cost.toFixed(4)}` : null;
   const textSummary = canSelectTake ? `v${currentTake + 1}` : takeCost;
@@ -2080,7 +2075,7 @@ const StandardNodeParamDock: React.FC<NodeParamDockProps> = ({
   );
   const costId = React.useId();
   const estimate = useDockCostLabel({
-    node: effectiveSpecNode, canvas, models, modelId, model: effectiveModel, promptLength: billableLength, atlasHasApiKey,
+    node, canvas, models, modelId, model: effectiveModel, promptLength: billableLength, atlasHasApiKey,
     retryCount: media.retry && media.retry !== 'error' && media.retry.state === 'partial' ? media.retry.remaining : undefined,
     blocked: isRunBlocked || !!recoverEdit || (hasScriptShots && selectedMode === 'manual'), catalogReady: nodeModelCheck.catalogState === 'ready',
   });
@@ -2463,8 +2458,13 @@ const StandardNodeParamDock: React.FC<NodeParamDockProps> = ({
     >
       {embedded && <LazyStyle id="dock-semantics" css={dockSemanticsCss} />}
       <div className={cn('otv-param-dock otv-param-dock-slim', isVisualNode && 'otv-visual-dock', sync && 'otv-sync-dock')} data-catalog-state={nodeModelCheck.catalogState}>
-        <input ref={uploadRef} type="file" multiple accept="image/*,video/*,audio/*"
-          style={{ display: 'none' }} onChange={(e) => void handleUploadToNode(e.currentTarget)}
+        <input
+          ref={uploadRef}
+          type="file"
+          multiple
+          accept="image/*,video/*,audio/*"
+          style={{ display: 'none' }}
+          onChange={(e) => void handleUploadToNode(e.target.files)}
         />
 
         {isVisualNode && !sync && (
@@ -3663,12 +3663,12 @@ const StandardNodeParamDock: React.FC<NodeParamDockProps> = ({
                     if (isAudioNode) {
                       return supportsTtsVoice
                         ? `${voiceLabel} · ${audioTrackRoleLabel}`
-                        : `${audioTrackRoleLabel}${displayData.durationSec ? ` · ${displayData.durationSec}s` : ''}`;
+                        : `${audioTrackRoleLabel}${node.data.durationSec ? ` · ${node.data.durationSec}s` : ''}`;
                     }
                     const resText = (displayData.resolution ?? allowedResolutions[0] ?? (node.type === 'image' ? '2K' : '720p')).toUpperCase();
                     const arText = aspectLabel === 'auto' ? (isZh ? '自适应' : 'Auto') : aspectLabel;
                     if (node.type === 'video') {
-                      const durText = `${displayData.durationSec ?? allowedDurations[0] ?? 5}s`;
+                      const durText = `${node.data.durationSec ?? allowedDurations[0] ?? 5}s`;
                       return `${arText} · ${resText} · ${durText} · ${isZh ? `${countVal}个` : `${countVal}×`}`;
                     }
                     return `${arText}${autoSize ? '' : ` · ${resText}`} · ${isZh ? `${countVal}张` : `${countVal}×`}`;
@@ -3728,7 +3728,7 @@ const StandardNodeParamDock: React.FC<NodeParamDockProps> = ({
                       return (
                         <VideoSpecPopoverContent
                           isZh={isZh}
-                          node={effectiveSpecNode}
+                          node={node}
                           effectiveModel={effectiveModel}
                           takes={takes}
                           currentTake={currentTake}
@@ -3815,12 +3815,8 @@ const StandardNodeParamDock: React.FC<NodeParamDockProps> = ({
                         )}
 
                         {node.type === 'audio' && (
-                          <DockAudioSpecSection
-                            node={node}
-                            audioMode={audioMode}
-                            supportsTtsVoice={supportsTtsVoice}
-                            effectiveModel={effectiveModel}
-                            speechPicker={
+                          <>
+                            {supportsTtsVoice ? (
                               <SpeechVoicePicker
                                 key={[node.id, node.data.providerId, node.data.model, node.data.activeTakeIndex, voiceState.requested].join('/')}
                                 state={voiceState}
@@ -3832,11 +3828,57 @@ const StandardNodeParamDock: React.FC<NodeParamDockProps> = ({
                                 }}
                                 cancel={() => setOpenPop(null)}
                               />
-                            }
-                            onUpdateNode={(patch, persist, recordHistory) =>
-                              updateNode(node.id, patch, persist, recordHistory)
-                            }
-                          />
+                            ) : (
+                              <div>
+                                <div className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)', marginBottom: 'var(--od-space-4)' }}>
+                                  {isZh ? '音频时长' : 'Audio Duration'}
+                                </div>
+                                <div style={{ display: 'flex', gap: 'var(--od-space-4)', flexWrap: 'wrap' }}>
+                                  {[3, 5, 10, 15].map((sec) => (
+                                    <Button
+                                      key={sec}
+                                      type="button"
+                                      variant="plain"
+                                      className={cn('otv-chip', (node.data.durationSec ?? 5) === sec && 'active')}
+                                      onClick={() => updateNode(node.id, { durationSec: sec })}
+                                    >
+                                      {sec}s
+                                    </Button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            <div>
+                              <div className="otv-subtle" style={{ fontSize: 'var(--od-text-xs)', marginBottom: 'var(--od-space-2)' }}>
+                                {isZh ? '剪辑音轨用途' : 'Timeline Track Role'}
+                              </div>
+                              <div className="otv-muted" style={{ fontSize: 'var(--od-text-xs)', marginBottom: 'var(--od-space-6)' }}>
+                                {isZh
+                                  ? '仅用于成片剪辑混音归类，切换生成能力请使用上方模式菜单'
+                                  : 'Controls stitch track mixing only; use Mode above to switch TTS/SFX/BGM'}
+                              </div>
+                              <div style={{ display: 'flex', gap: 'var(--od-space-4)', flexWrap: 'wrap' }}>
+                                {(
+                                  [
+                                    { id: 'voiceover', label: isZh ? '人声对白轨' : 'Voiceover' },
+                                    { id: 'bgm', label: isZh ? '背景音乐轨' : 'BGM' },
+                                    { id: 'sfx', label: isZh ? '场景音效轨' : 'SFX' },
+                                  ] as const
+                                ).map((tk) => (
+                                  <Button
+                                    key={tk.id}
+                                    type="button"
+                                    variant="plain"
+                                    className={cn('otv-chip', (node.data.audioTrackKind ?? 'voiceover') === tk.id && 'active')}
+                                    onClick={() => updateNode(node.id, { audioTrackKind: tk.id })}
+                                  >
+                                    {tk.label}
+                                  </Button>
+                                ))}
+                              </div>
+                            </div>
+                          </>
                         )}
                       </div>
                     );

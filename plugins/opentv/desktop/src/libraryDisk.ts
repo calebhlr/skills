@@ -91,8 +91,7 @@ export async function checkDisk(dir: string, env: NodeJS.ProcessEnv, detect = di
 
 export async function probe(dir: string) {
   const token = randomUUID();
-  const name = '.opentv-probe-' + token;
-  let file = path.join(dir, name);
+  let file = path.join(dir, '.opentv-probe-' + token);
   try {
     const { bavail, bsize } = await statfs(dir);
     if (!(bavail * bsize > 0)) problem('writable');
@@ -110,7 +109,6 @@ export async function probe(dir: string) {
     } finally {
       await unlink(file);
     }
-    return { dir, name };
   } catch {
     problem('writable');
   }

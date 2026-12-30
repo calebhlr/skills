@@ -42,11 +42,10 @@ function inferImageCategory(
   if (cat === 'scene' || role === 'scene') return 'scene';
   if (cat === 'item') return 'item';
 
-  const path = asset?.relativePath;
   const matchedEntity = entities.find(
     (e) =>
       (node && e.refNodeId === node.id) ||
-      (path && typeof e.refAssetPath === 'string' && (e.refAssetPath === path || e.refAssetPath.trim() === path)),
+      (asset?.relativePath && e.refAssetPath === asset.relativePath),
   );
   if (matchedEntity) {
     if (matchedEntity.kind === 'character') return 'character';
@@ -278,13 +277,12 @@ export function formatAudioClock(sec?: number): string {
 
 export function formatVideoDuration(sec?: number, isZh = true): string {
   if (typeof sec !== 'number' || !Number.isFinite(sec) || sec <= 0) return '';
-  const rounded = Math.round(sec * 10) / 10;
-  if (rounded >= 60) {
-    const total = Math.round(sec);
-    const mins = Math.floor(total / 60);
-    const secs = total % 60;
+  if (sec >= 60) {
+    const mins = Math.floor(sec / 60);
+    const secs = Math.round(sec % 60);
     return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
   }
+  const rounded = Math.round(sec * 10) / 10;
   const display = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
   return isZh ? `${display}秒` : `${display}s`;
 }

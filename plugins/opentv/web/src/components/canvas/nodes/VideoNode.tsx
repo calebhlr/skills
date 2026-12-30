@@ -1,5 +1,4 @@
-import { FrameControls, useNodeFramePlayer } from '../FrameControls';
-import { frameKey, frameVersion } from '../extractFrame';
+import { useInlineVideo } from '@/components/common/InlineVideo';
 import { MediaThumbnail } from '@/components/common/MediaThumbnail';
 import React, { useCallback, useLayoutEffect, useState } from 'react';
 import type { NodeProps } from '@xyflow/react';
@@ -11,15 +10,13 @@ import RiVolumeMuteLine from 'open-design-ui/icons/volume-mute-line';
 import RiVolumeUpLine from 'open-design-ui/icons/volume-up-line';
 import { Button } from 'open-design-ui/button';
 import { Slider } from 'open-design-ui/slider';
-import { compatibleVideoModel } from '@shared/media-model';
-import { resolveCanvasVideoMode } from '@shared/node-validation';
+import { normalizeVideoMode } from '@shared/node-validation';
 import { isVideoEditOrder, outstandingVideoOrder, videoOrderInputsChanged } from '@shared/video-order-inputs';
 import type { CanvasNodeData } from '@shared/types';
 import { useMediaScrubber } from '@/components/common/useMediaScrubber';
 import { GenerationModeIcon } from '../GenerationModeIcon';
 import {
   buildModeSwitchAutoModelToast,
-  countNodeMediaInputs,
   findCurrentModelForNode,
   resolveNodeModeSwitchPatch,
 } from '@/components/canvas/nodeModeSelection';
@@ -37,9 +34,6 @@ import { NodeFrame } from './NodeFrame';
 import { activeVisualTake, measuredSpecs, outputDuration } from '@/utils/takeSpecs';
 
 interface VideoTransportHudProps {
-  nodeId: string;
-  nodeData: CanvasNodeData;
-  initialTime: number;
   videoRef: React.RefObject<HTMLVideoElement | null>;
   videoUrl: string;
   ensurePlayer: () => void;
@@ -51,9 +45,6 @@ interface VideoTransportHudProps {
 }
 
 const VideoTransportHud: React.FC<VideoTransportHudProps> = ({
-  nodeId,
-  nodeData,
-  initialTime,
   videoRef,
   videoUrl,
   ensurePlayer,
@@ -67,7 +58,6 @@ const VideoTransportHud: React.FC<VideoTransportHudProps> = ({
     useMediaScrubber({
       mediaRef: videoRef,
       mediaKey: videoUrl,
-      initialTime,
       duration,
     });
   const maxDuration = duration > 0 ? duration : 1;
@@ -96,7 +86,6 @@ const VideoTransportHud: React.FC<VideoTransportHudProps> = ({
         onTrack={onSeekEnd}
       />
       <span className="otv-video-hud-time">{formatMediaTime(duration, duration)}</span>
-      <FrameControls id={nodeId} nodeData={nodeData} trigger="transport_hud" />
       <Button
         type="button"
         variant="plain"
@@ -138,24 +127,13 @@ export const VideoNode: React.FC<NodeProps> = ({ id, data, selected }) => {
   });
   const recoverVideoOrder = useAppStore(s => s.recoverVideoOrder);
   const runNode = useAppStore(s => s.runNode);
-  const canvas = useAppStore(s =>
-    s.activeProjectId && s.activeCanvasId
-      ? s.canvases[canvasKey(s.activeProjectId, s.activeCanvasId)]
-      : undefined,
-  );
-  const completeCatalog = useAppStore(s =>
-    s.modelsStatus === 'ready' &&
-    s.modelsLoaded &&
-    !s.modelWarnings.some(w => !w.modality || w.modality === 'video'),
-  );
   const [checking, setChecking] = useState(false);
   const copy = videoOrders[locale];
   const editOrder = isVideoEditOrder(switchedOrder);
   const take = activeVisualTake(nodeData);
   const output = nodeData.outputAssets?.[0];
   const { url: videoUrl, retryPreview } = useMediaPreviewUrl(activeProjectId, id, nodeData);
-  const version = frameVersion(nodeData);
-  const { videoRef, mounted, posterRef, hasPoster, togglePlay, ensurePlayer, resume } = useNodeFramePlayer(id, version, videoUrl);
+  const { videoRef, mounted, togglePlay, ensurePlayer } = useInlineVideo(videoUrl);
   const fileDuration = outputDuration(nodeData) ?? 0;
 
   const [muted, setMuted] = useState(false);
@@ -221,8 +199,7 @@ export const VideoNode: React.FC<NodeProps> = ({ id, data, selected }) => {
 
   const preview = () => {
     videoRef.current?.pause();
-    openMediaLightbox({ kind: 'video', url: videoUrl, title: nodeData.label, subtitle: previewSubtitle,
-      extractFrameContext: version ? { id, key: frameKey(useAppStore.getState(), id), version } : undefined });
+    openMediaLightbox({ kind: 'video', url: videoUrl, title: nodeData.label, subtitle: previewSubtitle });
   };
 
   const applyQuickMode = (
@@ -272,22 +249,7 @@ export const VideoNode: React.FC<NodeProps> = ({ id, data, selected }) => {
       label: isZh ? '参考图生视频' : 'Reference to Video',
     },
   ];
-  const currentNode = canvas?.nodes.find((n) => n.id === id) ?? {
-    id,
-    type: 'video' as const,
-    position: { x: 0, y: 0 },
-    data: nodeData,
-  };
-  const videoMediaInputs = countNodeMediaInputs(canvas, currentNode);
-  const resolvedVideoModel = compatibleVideoModel(models, nodeData.model, nodeData.providerId);
-  const activeVideoMode = resolveCanvasVideoMode(
-    canvas,
-    currentNode,
-    videoMediaInputs.imageCount > 0,
-    resolvedVideoModel,
-    videoMediaInputs.videoCount > 0,
-    completeCatalog ? models : undefined,
-  );
+  const activeVideoMode = nodeData.mode ? normalizeVideoMode(nodeData.mode) : '';
 
   return (
     <NodeFrame
@@ -352,9 +314,6 @@ export const VideoNode: React.FC<NodeProps> = ({ id, data, selected }) => {
             preview();
           }}
         >
-          {(mounted || hasPoster) && (
-            <canvas ref={posterRef} className="otv-frame-poster" hidden={mounted} onClick={togglePlay} />
-          )}
           {mounted ? (
             <video
               key={videoUrl}
@@ -366,13 +325,13 @@ export const VideoNode: React.FC<NodeProps> = ({ id, data, selected }) => {
               onLoadedMetadata={onLoadedMetadata}
               onClick={togglePlay}
             />
-          ) : !hasPoster && (
+          ) : (
             // RecoverableMedia starts its timeout when this node mounts.
             <MediaThumbnail src={videoUrl} kind="video" loading="eager" onLoadedMetadata={onLoadedMetadata} onClick={togglePlay} />
           )}
 
           {/* LibTV-style overlaid minimal transport bar */}
-          <VideoTransportHud key={'hud-' + (version ?? videoUrl)} nodeId={id} nodeData={nodeData} initialTime={resume}
+          <VideoTransportHud
             videoRef={videoRef}
             videoUrl={mounted ? videoUrl : ''}
             ensurePlayer={ensurePlayer}

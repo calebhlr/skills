@@ -217,6 +217,28 @@
         {
           "repo": "atharvamhaske/viral-hook-launch",
           "path": "skills/viral-hook-launch"
+        },
+        {
+          "repo": "NiazMorshed2007/reanimate",
+          "path": "skills/reanimate"
+        },
+        {
+          "repo": "Tejashmakwana/motionmaxxing",
+          "path": ".",
+          "name": "motionmaxxing",
+          "exclude": [
+            "README.md",
+            "docs",
+            ".github"
+          ]
+        },
+        {
+          "repo": "Leonxlnx/cinetic",
+          "path": "skills/cinetic-studio"
+        },
+        {
+          "repo": "Leonxlnx/cinetic",
+          "path": "skills/cinetic"
         }
       ]
     },
@@ -252,6 +274,10 @@
         {
           "repo": "Jaksenc/icon-design",
           "path": "skills/icon-design"
+        },
+        {
+          "repo": "LottieFiles/motion-design-skill",
+          "path": "skills/motion-design"
         }
       ]
     },
@@ -441,6 +467,17 @@
         ".claude-plugin/marketplace.json"
       ],
       "description": "Estúdio de vídeo com IA num canvas infinito: diretor, short drama, motion comic, storyboard, servidor MCP e masterização com FFmpeg. Sem os exemplos e testes."
+    },
+    {
+      "name": "anidoodle",
+      "repo": "alexgreensh/anidoodle",
+      "path": "plugins/anidoodle",
+      "category": "video",
+      "exclude": [
+        "README.md",
+        ".codex-plugin"
+      ],
+      "description": "Ilustração e animação com cara de desenho à mão, feitas em código: 32 estilos, filmes, explainers e arte web, com trilha, narração e legenda."
     }
   ],
   "external": [

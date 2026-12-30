@@ -1,18 +1,15 @@
 import * as z from 'zod';
 import { workflowLevels, withReferenceDependencies } from '../../shared/canvas-inputs.ts';
-import { compatibleVideoModel } from '../../shared/media-model.ts';
-import { isTemplateMedia, mediaHealthKey, type MediaHealthSource } from '../../shared/media-refs.ts';
+import { isTemplateMedia, mediaHealthKey } from '../../shared/media-refs.ts';
 import { isModelAvailable, matchOpenDesignModel } from '../../shared/model-capabilities.ts';
 import { resolveModelAlias } from '../../shared/model-presets.ts';
 import {
-  canvasMediaInputs,
-  getOrderedIncomingEntries,
-  resolveCanvasVideoMode,
   collectConsumedNodeMediaRefs,
   formatWorkflowValidationIssue,
   isWorkflowSource,
   workflowInputIssues,
   type ConsumedMediaRef,
+  type MediaHealthMap,
   type NodeValidationLocale,
 } from '../../shared/node-validation.ts';
 import type {
@@ -27,9 +24,7 @@ import type {
 import { parseWorkflowScope } from '../../shared/workflow-scope.ts';
 import { inspectCanvasMediaHealth } from '../media/validate-media.ts';
 import { normalizeCanvasMedia } from '../projects/account-models.ts';
-import { inputHealthKey } from '../projects/asset-paths.ts';
-import type { ProjectAccess } from '../projects/source-access.ts';
-import type { McpDeps, McpToolCategory, McpToolDefinition } from './tools.ts';
+import type { McpToolCategory, McpToolDefinition } from './tools.ts';
 
 export const VALIDATE_CANVAS_MCP_TOOL_CATEGORIES = {
   opentv_validate_canvas: 'execution',
@@ -112,7 +107,7 @@ export interface ValidateCanvasOptions {
   locale?: NodeValidationLocale;
   models?: readonly ModelDescriptor[];
   catalogWarnings?: readonly ModelCatalogWarning[];
-  mediaHealth?: MediaHealthSource;
+  mediaHealth?: MediaHealthMap;
   checkModels?: boolean;
 }
 
@@ -229,10 +224,9 @@ export function collectWorkflowConsumedMediaRefs(
       for (const ref of collectConsumedNodeMediaRefs(canvas, node, {
         plannedUpstreamNodeIds: planned,
         entities: options.entities,
-        model: node.type === 'video' ? compatibleVideoModel(options.models, node.data.model, node.data.providerId) : undefined,
         catalog: options.models,
       })) {
-        if (templateImageKeys.has(inputHealthKey(ref))) continue;
+        if (templateImageKeys.has(mediaHealthKey(ref.kind, ref.relativePath))) continue;
         refs.push(ref);
       }
     }
@@ -405,9 +399,7 @@ export async function validateCanvasWorkflow(
   };
 }
 
-export function createValidateCanvasMcpTools(
-  workflowAccess: (deps: McpDeps, projectId: string) => ProjectAccess,
-): McpToolDefinition[] {
+export function createValidateCanvasMcpTools(): McpToolDefinition[] {
   return [
     {
       name: 'opentv_validate_canvas',
@@ -439,25 +431,6 @@ export function createValidateCanvasMcpTools(
         const { models, warnings: catalogWarnings } = await deps.providers.listModelsWithWarnings({
           signal: deps.signal,
         });
-        // Resolve unpinned and AtlasCloud frame routes on this validation snapshot only.
-        for (const node of canvas.nodes) {
-          const { providerId, model, mode } = node.data;
-          if (node.type !== 'video' || (nodeIds && !nodeIds.includes(node.id)) ||
-              (providerId && providerId !== 'atlascloud' && model) || model?.startsWith('opendesign:')) continue;
-          const videoMode = resolveCanvasVideoMode(canvas, node, true);
-          if (videoMode !== 'image-to-video' && videoMode !== 'first-last-frame') continue;
-          const incoming = getOrderedIncomingEntries(canvas, node.id);
-          if (!canvasMediaInputs(node, incoming, new Set(incoming.map(entry => entry.source.id))).imageEntries.length) continue;
-          try {
-            const binding = await deps.providers.resolveModel(model, 'video', providerId, deps.signal, {
-              mode: videoMode, nodeMode: mode ?? '', hasFirstFrame: true, hasLastFrame: videoMode === 'first-last-frame',
-            });
-            node.data = { ...node.data, model: binding.model.id, providerId: binding.provider.id };
-          } catch (error) {
-            if (deps.signal?.aborted) throw error;
-            // Retain the saved selection for the catalog diagnostics below.
-          }
-        }
         const consumedRefs = collectWorkflowConsumedMediaRefs(canvas, {
           nodeIds,
           entities: project.entities,
@@ -467,7 +440,6 @@ export function createValidateCanvasMcpTools(
           ? await inspectCanvasMediaHealth(deps.projectStore, project, canvas, {
               signal: deps.signal,
               assets: consumedRefs,
-              canAccessProject: workflowAccess(deps, project.id),
             })
           : {};
 
@@ -478,7 +450,7 @@ export function createValidateCanvasMcpTools(
           locale: resolveValidationLocale(deps.locale),
           models,
           catalogWarnings,
-          mediaHealth: ref => mediaHealth[inputHealthKey(ref)],
+          mediaHealth,
           checkModels: args.checkModels !== false,
         });
         return { ...report };

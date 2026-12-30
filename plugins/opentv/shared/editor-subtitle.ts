@@ -1,11 +1,5 @@
 export type SubtitleStyleKind = 'classic' | 'cinema' | 'vivid';
 
-export interface ShotCaption {
-  dialogue?: string;
-  /** Only show dialogue on this shot. Otherwise an empty line falls back to the scene description. */
-  subtitleSource?: 'dialogue';
-}
-
 export interface EditorSubtitleItem {
   style?: SubtitleStyleKind;
   id: string;

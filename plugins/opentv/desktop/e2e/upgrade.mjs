@@ -7,13 +7,12 @@ import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { launchPackaged } from './launch.mjs';
 import {
-  assertReplacementSidecar, backgroundCheck, baselineInfo, canUseMacDialogs, chooseDialog, macUpgradeMode,
-  stageMacUpdate, stageUpdate, stagedInstaller, verifyShipIt, waitForUpgradeExit, windowsInstalledVersion,
+  backgroundCheck, baselineInfo, canUseMacDialogs, chooseDialog, macUpgradeMode, stageMacUpdate,
+  stageUpdate, stagedInstaller, verifyShipIt, waitForUpgradeExit, windowsInstalledVersion,
 } from './upgrade-driver.mjs';
 import { serveUpdate, versionParts } from './feed.mjs';
-import {
-  assertProcessExited, captureProcessIdentity, checkMacUser, checkWindowsUser, json, readRuntime, until,
-} from './lifecycle.mjs';
+import { alive } from './fixture.mjs';
+import { checkMacUser, checkWindowsUser, json, readRuntime, until } from './lifecycle.mjs';
 import { windowAction as macWindowAction, windowTool } from './window.mjs';
 import { installation, reports, seedProject, verifyProject, win } from './install.mjs';
 
@@ -61,7 +60,7 @@ function installedVersion(bundle = target.root) {
     { encoding: 'utf8' }).trim();
 }
 
-let app, seed, updated, beforeProcess, updatedProcess;
+let app, seed, updated;
 try {
   if (mode !== requestedMode) {
     const warning = 'No Mac Accessibility permission. Testing legacy quit installation only. Restart is untested.';
@@ -82,7 +81,6 @@ try {
     const { page } = app;
     await page.getByTestId('home-view').waitFor();
     const current = await readRuntime(runtime, new URL(page.url()).origin);
-    beforeProcess = captureProcessIdentity(current.pid);
     await verifyTelemetry(current, config);
     assert.equal(current.projectsDir, projects);
     assert.equal(await page.evaluate(async () => (await window.__OPENTV_DESKTOP__.getAppInfo()).appVersion), previous);
@@ -95,10 +93,7 @@ try {
     await backgroundCheck(feed, async () => {
       await app.close();
       assert.equal(app.child.exitCode, 0);
-      await until(() => {
-        assertProcessExited(beforeProcess);
-        assert.ok(!existsSync(runtime));
-      });
+      await until(() => assert.ok(!alive(before.pid) && !existsSync(runtime)));
       app = undefined;
     });
     assert.equal(installedVersion(), previous);
@@ -121,10 +116,7 @@ try {
   if (mode === 'startup') {
     // Terminate the whole tree without before-quit or NSIS's quit hook.
     execFileSync('taskkill.exe', ['/F', '/T', '/PID', String(child.pid)]);
-    await until(() => {
-      assert.ok(child.exitCode !== null);
-      assertProcessExited(beforeProcess);
-    });
+    await until(() => assert.ok(child.exitCode !== null && !alive(before.pid)));
     await app.close();
     app = undefined;
     assert.equal(installedVersion(), previous);
@@ -146,14 +138,9 @@ try {
   if (mode !== 'startup') await waitForUpgradeExit(child, 180_000);
   await app.close();
   app = undefined;
-  // Confirm the previous sidecar exited before waiting for the installer to
-  // replace the binary and relaunch the new version (which can reuse its PID).
-  const reused = await until(() => assertProcessExited(beforeProcess));
-  if (reused) {
-    console.warn(`Previous sidecar PID ${before.pid} was reused by ${reused.name ?? 'another process'} (startTime ${reused.startTime ?? 'protected'})`);
-  }
   await until(() => assert.equal(installedVersion(), feed.version), 180_000);
   if (staged) await until(() => windows('VerifyUpdate', undefined, staged), 180_000);
+  await until(() => assert.ok(!alive(before.pid)));
   if (mode === 'quit') {
     assert.ok(!existsSync(runtime), 'Unexpected relaunch after quit');
     app = await launchPackaged(options);
@@ -169,9 +156,8 @@ try {
     assert.equal(current.version, feed.version);
     assert.equal(current.origin, 'http://127.0.0.1:' + current.port);
     assert.equal(current.projectsDir, projects);
-    assertReplacementSidecar(before, current, beforeProcess);
+    assert.notEqual(current.pid, before.pid);
     await windowAction('Window', current.pid);
-    updatedProcess = captureProcessIdentity(current.pid);
     return current;
   });
   await verifyTelemetry(updated, config, { nativeRestart: mode !== 'quit' });
@@ -187,12 +173,7 @@ try {
   feed.close();
   if (app) await app.close();
   else if (updated) await windowAction('Close', updated.pid);
-  if (updated) {
-    await until(() => {
-      assertProcessExited(updatedProcess);
-      assert.ok(!existsSync(runtime));
-    });
-  }
+  if (updated) await until(() => assert.ok(!alive(updated.pid) && !existsSync(runtime)));
   if (target.executable && existsSync(target.executable) && !existsSync(runtime)) {
     await target.remove();
     if (seed) await verifyProject(seed, config);

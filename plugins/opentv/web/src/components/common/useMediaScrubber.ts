@@ -5,7 +5,6 @@ import { clampMediaTime, computeScrubberStep } from '@/utils/mediaPlayback';
 export interface UseMediaScrubberOptions {
   mediaRef: React.RefObject<HTMLMediaElement | null>;
   mediaKey: string;
-  initialTime?: number;
   duration: number;
 }
 
@@ -25,11 +24,10 @@ export interface UseMediaScrubberResult {
 export function useMediaScrubber({
   mediaRef,
   mediaKey,
-  initialTime,
   duration,
 }: UseMediaScrubberOptions): UseMediaScrubberResult {
   const [playing, setPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(initialTime ?? 0);
+  const [currentTime, setCurrentTime] = useState(0);
   const scrubbingRef = useRef(false);
   const durationRef = useRef(duration);
   durationRef.current = duration;
@@ -39,7 +37,7 @@ export function useMediaScrubber({
     const el = mediaRef.current;
     if (!el) {
       setPlaying(false);
-      if (initialTime === undefined) setCurrentTime(0);
+      setCurrentTime(0);
       return;
     }
 
@@ -84,7 +82,7 @@ export function useMediaScrubber({
       el.removeEventListener('seeked', onSeeked);
       el.removeEventListener('timeupdate', onTimeUpdate);
     };
-  }, [mediaRef, mediaKey, initialTime]);
+  }, [mediaRef, mediaKey]);
 
   useEffect(() => {
     if (!playing) return;

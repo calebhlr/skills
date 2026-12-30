@@ -1,4 +1,3 @@
-import { knownFailure } from './errors.ts';
 import { imagineArtBaseUrl } from './imagineart-config.ts';
 import { hash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -517,7 +516,7 @@ async function pollImagineArt(
       onTerminal?.();
       if (once) return undefined;
       const detail = cleanError(data?.message ?? data?.error?.message ?? data?.error ?? '', opts.apiKey);
-      const error = knownFailure(new Error(`ImagineArt generation ${status}${detail ? `: ${detail}` : ''}`), 'upstream_task_failed');
+      const error = new Error(`ImagineArt generation ${status}${detail ? `: ${detail}` : ''}`);
       opts.onTerminalError?.(error);
       throw error;
     }

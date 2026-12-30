@@ -31,8 +31,7 @@ import type { AgentExecutionMode, AspectRatio, MentionItem } from '@shared/types
 import { publicSkillTrackingId } from '@shared/skill-catalog';
 import { buildWorkspacePath } from '../../router/paths';
 import { useAgentTextModels } from '../../store/useAgentTextModels';
-import { useAppStore } from '../../store/useAppStore';
-import { useHomeDraftScope } from './useHomeDraftScope';
+import { agentDraftScope, homeDraftKey, useAppStore } from '../../store/useAppStore';
 import { useSkillsStore } from '../../store/useSkillsStore';
 import { LazyStyle } from '@/components/common/LazyStyle';
 import slashSkillsCss from './slash-skills.css?inline';
@@ -101,7 +100,9 @@ export function HomeView() {
   const clearPendingSkills = useSkillsStore((s) => s.clearPendingSkills);
   const trackSkillMarketplaceAction = useSkillsStore((s) => s.trackSkillMarketplaceAction);
 
-  const { drafts, scope, storageKey } = useHomeDraftScope();
+  const drafts = useAppStore((s) => s.preferences);
+  const scope = agentDraftScope(accountStatus);
+  const storageKey = homeDraftKey(accountStatus);
   const [texts, updateTexts] = useState<Record<string, string>>({});
   // Show the submitted draft while setup awaits confirmation without copying it to the signed-in account.
   const setupPrompt = useAppStore(s => s.modal?.kind === 'provider-setup' && s.modal.pendingAction?.kind === 'home-launch'
@@ -582,7 +583,6 @@ export function HomeView() {
     setSettingsOpen(false);
     setCreating(true);
     try {
-      if (!bootstrapped) await useAppStore.getState().bootstrap(); // The agent needs the resolved account.
       const firstStem = filesToUpload[0]?.name.replace(/\.[^.]+$/, '') || '';
       const shortTitle = (trimmedPrompt || firstStem).replace(/\s+/g, ' ').slice(0, 18);
       const created = await createProject({

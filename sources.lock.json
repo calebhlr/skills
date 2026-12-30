@@ -238,6 +238,26 @@
     "repo": "atharvamhaske/viral-hook-launch",
     "path": "skills/viral-hook-launch"
   },
+  "reanimate": {
+    "pack": "video",
+    "repo": "NiazMorshed2007/reanimate",
+    "path": "skills/reanimate"
+  },
+  "motionmaxxing": {
+    "pack": "video",
+    "repo": "Tejashmakwana/motionmaxxing",
+    "path": "."
+  },
+  "cinetic-studio": {
+    "pack": "video",
+    "repo": "Leonxlnx/cinetic",
+    "path": "skills/cinetic-studio"
+  },
+  "cinetic": {
+    "pack": "video",
+    "repo": "Leonxlnx/cinetic",
+    "path": "skills/cinetic"
+  },
   "emil-design-eng": {
     "pack": "design",
     "repo": "emilkowalski/skills",
@@ -272,6 +292,11 @@
     "pack": "design",
     "repo": "Jaksenc/icon-design",
     "path": "skills/icon-design"
+  },
+  "motion-design": {
+    "pack": "design",
+    "repo": "LottieFiles/motion-design-skill",
+    "path": "skills/motion-design"
   },
   "webapp-testing": {
     "pack": "codigo",
@@ -382,5 +407,9 @@
   "opentv": {
     "repo": "nexu-io/opentv",
     "path": "."
+  },
+  "anidoodle": {
+    "repo": "alexgreensh/anidoodle",
+    "path": "plugins/anidoodle"
   }
 }

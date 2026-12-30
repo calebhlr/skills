@@ -1,4 +1,3 @@
-import { knownFailure } from './errors.ts';
 import dns from 'node:dns';
 import { Agent, buildConnector, Dispatcher1Wrapper, EnvHttpProxyAgent } from 'undici';
 import { createHash } from 'node:crypto';
@@ -222,7 +221,7 @@ export async function lookupSyncVideo(opts: VideoLookup, id: string, ffmpeg: str
       return download(job.outputUrl, ffmpeg, duration, signal);
     }
     if (job.status === 'FAILED' || job.status === 'REJECTED' || job.status === 'NO_OP') {
-      const error = knownFailure(new Error(job.status === 'NO_OP' ? 'Sync NO_OP: no lip movement was synchronized.' : 'Sync generation failed or was rejected.'), 'upstream_task_failed');
+      const error = new Error(job.status === 'NO_OP' ? 'Sync NO_OP: no lip movement was synchronized.' : 'Sync generation failed or was rejected.');
       await opts.update('failed', undefined, undefined, job.status === 'NO_OP' ? error.message : undefined);
       if (opts.once) return;
       opts.onTerminalError?.(error);

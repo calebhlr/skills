@@ -16,7 +16,7 @@ export function projectFiles(check: () => void) {
     };
   }
 
-  async function writeJsonAtomic(file: string, data: unknown, onCommit?: () => void) {
+  async function writeJsonAtomic(file: string, data: unknown) {
     const text = JSON.stringify(data, null, 2);
     check();
     await files.mkdir(path.dirname(file), { recursive: true });
@@ -25,8 +25,6 @@ export function projectFiles(check: () => void) {
       check();
       await files.writeFile(temp, text, 'utf8');
       await renameWithRetry(temp, file, { assertLocked: check });
-      // The replacement is visible even if the cleanup guard below subsequently rejects.
-      onCommit?.();
     } finally {
       check();
       await files.rm(temp, { force: true }).catch(() => undefined);
@@ -37,7 +35,6 @@ export function projectFiles(check: () => void) {
     writeJsonAtomic,
     mkdir: guarded(() => files.mkdir), rm: guarded(() => files.rm), rmdir: guarded(() => files.rmdir),
     unlink: guarded(() => files.unlink), rename: guarded(() => files.rename), link: guarded(() => files.link),
-    symlink: guarded(() => files.symlink),
     copyFile: guarded(() => files.copyFile), writeFile: guarded(() => files.writeFile), open: guarded(() => files.open),
     async mkdtemp(prefix: string) { check(); return files.mkdtemp(prefix); },
     createWriteStream(file: string, options: { flags: string; mode?: number }) {
@@ -58,8 +55,8 @@ export function projectFiles(check: () => void) {
 
 // Nested services inherit their HTTP, CLI or MCP writer, including detached
 // jobs. Direct ProjectStore calls bind the same operations to their own writer.
-export const { writeJsonAtomic, mkdir, rm, rmdir, unlink, rename, link, symlink, copyFile, writeFile, createWriteStream,
+export const { writeJsonAtomic, mkdir, rm, rmdir, unlink, rename, link, copyFile, writeFile, createWriteStream,
   mkdtemp, mkdirSync, rmSync, open } = projectFiles(assertActiveLibrary);
 
-export { lstat, readFile, readdir, readlink, realpath, stat } from 'node:fs/promises';
+export { lstat, readFile, readdir, realpath, stat } from 'node:fs/promises';
 export { inLibrary } from './library-scope.ts';

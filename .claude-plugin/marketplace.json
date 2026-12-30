@@ -291,9 +291,33 @@
       "category": "video"
     },
     {
+      "name": "reanimate",
+      "source": "./plugins/reanimate",
+      "description": "Clone a section, widget, page or animation from any reference (a live website URL, a screen recording, an mp4/mov/webm, a gif, a Lottie file, a prototype export) frame by frame into the user's own codebase, then record the clone and verify it against the reference frame by frame, iterating until…",
+      "category": "video"
+    },
+    {
+      "name": "motionmaxxing",
+      "source": "./plugins/motionmaxxing",
+      "description": "Direct and build professional motion-graphics films (launch videos, product promos, feature reveals, brand stings, kinetic-type pieces, social ads, CTAs) that read as made by a senior motion designer, not AI slop. Finds an idea only this brand could own (from its logo, control, material, verb,…",
+      "category": "video"
+    },
+    {
+      "name": "cinetic-studio",
+      "source": "./plugins/cinetic-studio",
+      "description": "Direct, animate, score and finish launch films, motion graphics, kinetic typography, visual stories, product ads, software demos and feature updates. Start from a short prompt or references. Use for graphic transitions, VFX, timing, sound design and reviewing an edit.",
+      "category": "video"
+    },
+    {
+      "name": "cinetic",
+      "source": "./plugins/cinetic",
+      "description": "Direct, animate, score and review films using the Cinetic Remotion kit. Use for existing Cinetic projects, React or Remotion video requests, and explicit requests for the Cinetic 2 motion library, frames.mjs, its scaffolding tools or any of its examples.",
+      "category": "video"
+    },
+    {
       "name": "emil-design-eng",
       "source": "./plugins/emil-design-eng",
-      "description": "Build and polish UI motion and the invisible details that make an interface feel great. Decides whether something should animate, then picks the tool, properties, easing, duration, and exit, and writes it. Use when adding or changing an animation, transition, hover or press state, when polishing a…",
+      "description": "Emil Kowalski's design-engineering philosophy for UI polish, component design, animation decisions, and the invisible details that make software feel great. Use when building or reviewing a UI component's interactions and polish (press and hover states, popover origin, tooltip timing, transitions…",
       "category": "design"
     },
     {
@@ -330,6 +354,12 @@
       "name": "icon-design",
       "source": "./plugins/icon-design",
       "description": "Work with existing icon systems or create and deliver a custom family. Use for requests like “add a custom icon matching Lucide,” “fix misaligned toolbar icons,” “audit inconsistent SVGs,” “pick a better icon for sharing,” or “trace this screenshot or logo into SVG.”",
+      "category": "design"
+    },
+    {
+      "name": "motion-design",
+      "source": "./plugins/motion-design",
+      "description": "Applies motion design principles to create emotionally-driven, technically sound animations and transitions. Provides timing, easing, choreography, and Disney animation principles adapted for UI. Use when creating animations, transitions, micro-interactions, loading states, page transitions,…",
       "category": "design"
     },
     {
@@ -389,7 +419,7 @@
     {
       "name": "archify-pr",
       "source": "./plugins/archify-pr",
-      "description": "Explain git branch changes, diffs, GitHub pull requests and GitLab merge requests with architecture, workflow, sequence, ERD or lifecycle diagrams. Offer optional diagrams for material architecture, flow, schema or async-state changes. Build local packs by default. Publish stories or static…",
+      "description": "Explain git branch changes, diffs, GitHub pull requests and GitLab merge requests with architecture, workflow, sequence, ERD or lifecycle diagrams. Offer optional diagrams for material architecture, flow, schema or async-state changes. Build and attach Camo-safe dual-theme story or static diagrams…",
       "category": "codigo"
     },
     {
@@ -477,6 +507,12 @@
       "name": "opentv",
       "source": "./plugins/opentv",
       "description": "Estúdio de vídeo com IA num canvas infinito: diretor, short drama, motion comic, storyboard, servidor MCP e masterização com FFmpeg. Sem os exemplos e testes.",
+      "category": "video"
+    },
+    {
+      "name": "anidoodle",
+      "source": "./plugins/anidoodle",
+      "description": "Ilustração e animação com cara de desenho à mão, feitas em código: 32 estilos, filmes, explainers e arte web, com trilha, narração e legenda.",
       "category": "video"
     },
     {

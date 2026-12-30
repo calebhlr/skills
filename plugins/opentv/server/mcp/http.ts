@@ -1,6 +1,5 @@
 import { BRAND } from '../../shared/brand.ts';
-import type { McpSession } from './session.ts';
-import { clientHttpSettings, type InspectMcpHostsResult } from './client-settings.ts';
+import { authorization, type McpSession } from './session.ts';
 import { stringify as stringifyYaml } from 'yaml';
 import { mediaType, trustedSource, type Peer } from '../request-guard.ts';
 import { sessions, fallbackState, createSession, type HttpSessionRecord } from './http-sessions.ts';
@@ -73,7 +72,6 @@ export interface McpClientSnippet {
   configText: string;
   stdioConfigText: string;
   httpConfigText: string;
-  httpEndpoint?: string;
 }
 
 export interface McpClientConfigsResult {
@@ -95,13 +93,13 @@ export function getClientConfigs(
   baseUrl: string,
   repoDir: string,
   resourcesOverride?: McpResourceCatalogEntry[], session?: McpSession,
-  install?: Pick<InspectMcpHostsResult, 'launcherPath' | 'clientEndpoints'>,
 ): McpClientConfigsResult {
   const normalizedBase = baseUrl.replace(/\/+$/, '');
   const endpoint = `${normalizedBase}/mcp`;
-  const http = clientHttpSettings(endpoint, session, install?.clientEndpoints);
+  const auth = authorization(endpoint, session);
+  const http = auth.Authorization ? { headers: auth } : {};
   const args = mcpArgs(repoDir);
-  const managedLauncherPath = install?.launcherPath ?? path.join(resolveOpenTvHome(), 'run-mcp.mjs');
+  const managedLauncherPath = path.join(resolveOpenTvHome(), 'run-mcp.mjs');
   const externalNode = resolveExternalNodeRuntime();
   const stdioCommand = `node ${args.map(arg => arg.startsWith('--') ? arg : `"${arg}"`).join(' ')}`;
   const codexEnvBlock = externalNode.env
@@ -128,7 +126,7 @@ export function getClientConfigs(
       mcpServers: {
         opentv: {
           type: 'http',
-          ...http.entry('claude'),
+          url: endpoint, ...http,
         },
       },
     },
@@ -136,8 +134,7 @@ export function getClientConfigs(
   );
 
   const codexStdio = `[mcp_servers.opentv]\ncommand = ${JSON.stringify(externalNode.command)}\nargs = ${JSON.stringify([managedLauncherPath])}\ntool_timeout_sec = ${DEFAULT_MCP_TOOL_TIMEOUT_SEC}${codexEnvBlock}`;
-  const codex = http.entry('codex');
-  const codexHttp = `[mcp_servers.opentv]\nurl = ${JSON.stringify(codex.url)}${codex.headers ? '\nhttp_headers = { Authorization = ' + JSON.stringify(codex.headers.Authorization) + ' }' : ''}\ntool_timeout_sec = ${DEFAULT_MCP_TOOL_TIMEOUT_SEC}`;
+  const codexHttp = `[mcp_servers.opentv]\nurl = ${JSON.stringify(endpoint)}${auth.Authorization ? '\nhttp_headers = { Authorization = ' + JSON.stringify(auth.Authorization) + ' }' : ''}\ntool_timeout_sec = ${DEFAULT_MCP_TOOL_TIMEOUT_SEC}`;
 
   const agyStdio = JSON.stringify(
     {
@@ -156,7 +153,7 @@ export function getClientConfigs(
     {
       mcpServers: {
         opentv: {
-          ...http.entry('agy'),
+          url: endpoint, ...http,
           timeoutSeconds: DEFAULT_MCP_TOOL_TIMEOUT_SEC,
         },
       },
@@ -169,7 +166,9 @@ export function getClientConfigs(
     args: [managedLauncherPath],
     ...(externalNode.env ? { env: externalNode.env } : {}),
   };
-  const cursorHttpEntry = http.entry('cursor');
+  const cursorHttpEntry = {
+    url: endpoint, ...http,
+  };
   const cursorStdio = JSON.stringify(
     {
       mcpServers: {
@@ -188,7 +187,7 @@ export function getClientConfigs(
     2,
   );
   const cursorStdioDeeplink = buildCursorMcpDeeplink('opentv', cursorStdioEntry);
-  const cursorHttpDeeplink = cursorHttpEntry.headers ? '' : buildCursorMcpDeeplink('opentv', cursorHttpEntry);
+  const cursorHttpDeeplink = auth.Authorization ? '' : buildCursorMcpDeeplink('opentv', cursorHttpEntry);
 
   const claudeDesktopStdio = JSON.stringify(
     {
@@ -203,7 +202,7 @@ export function getClientConfigs(
     {
       mcpServers: {
         opentv: {
-          ...http.entry('claude-desktop'),
+          url: endpoint, ...http,
         },
       },
     },
@@ -218,7 +217,11 @@ export function getClientConfigs(
     args: [managedLauncherPath],
     ...(externalNode.env ? { env: externalNode.env } : {}),
   };
-  const vscodeHttpEntry = { name: 'opentv', type: 'http', ...http.entry('vscode') };
+  const vscodeHttpEntry = {
+    name: 'opentv',
+    type: 'http',
+    url: endpoint, ...http,
+  };
   const vscodeStdio = JSON.stringify(
     {
       servers: {
@@ -238,7 +241,7 @@ export function getClientConfigs(
       servers: {
         opentv: {
           type: 'http',
-          ...http.entry('vscode'),
+          url: endpoint, ...http,
         },
       },
     },
@@ -246,7 +249,7 @@ export function getClientConfigs(
     2,
   );
   const vscodeStdioDeeplink = buildVsCodeMcpDeeplink(vscodeStdioEntry);
-  const vscodeHttpDeeplink = vscodeHttpEntry.headers ? '' : buildVsCodeMcpDeeplink(vscodeHttpEntry);
+  const vscodeHttpDeeplink = auth.Authorization ? '' : buildVsCodeMcpDeeplink(vscodeHttpEntry);
   const claudeDesktopPathHint =
     process.platform === 'win32'
       ? '%APPDATA%\\Claude\\claude_desktop_config.json'
@@ -276,7 +279,7 @@ export function getClientConfigs(
       mcp: {
         opentv: {
           type: 'remote',
-          ...http.entry('opencode'),
+          url: endpoint, ...http,
           enabled: true,
         },
       },
@@ -303,7 +306,7 @@ export function getClientConfigs(
       mcpServers: {
         opentv: {
           type: 'http',
-          ...http.entry('workbuddy'),
+          url: endpoint, ...http,
         },
       },
     },
@@ -330,7 +333,7 @@ export function getClientConfigs(
       mcpServers: {
         opentv: {
           type: 'http',
-          ...http.entry('dsh'),
+          url: endpoint, ...http,
           toolCallTimeoutMs: DEFAULT_MCP_TOOL_TIMEOUT_SEC * 1000,
         },
       },
@@ -357,7 +360,7 @@ export function getClientConfigs(
       mcpServers: {
         opentv: {
           type: 'http',
-          ...http.entry('chatgpt'),
+          url: endpoint, ...http,
           tool_timeout_sec: DEFAULT_MCP_TOOL_TIMEOUT_SEC,
         },
       },
@@ -375,7 +378,7 @@ export function getClientConfigs(
       pathHint: '~/.claude.json',
       setupCommand: 'npm run setup -- --host claude',
       stdioSetupCommand: 'npm run setup -- --host claude',
-      httpSetupCommand: http.command('claude'),
+      httpSetupCommand: 'npm run setup -- --host claude --transport http',
       pluginInstallCommand:
         `claude plugin marketplace add ${BRAND.repositorySlug} && claude plugin install opentv@opentv`,
       supportsOneClickSetup: true,
@@ -391,7 +394,7 @@ export function getClientConfigs(
       pathHint: '~/.codex/config.toml',
       setupCommand: 'npm run setup -- --host codex',
       stdioSetupCommand: 'npm run setup -- --host codex',
-      httpSetupCommand: http.command('codex'),
+      httpSetupCommand: 'npm run setup -- --host codex --transport http',
       pluginInstallCommand:
         `codex plugin marketplace add https://github.com/${BRAND.repositorySlug} && codex plugin add opentv@opentv`,
       supportsOneClickSetup: true,
@@ -407,7 +410,7 @@ export function getClientConfigs(
       pathHint: '~/.gemini/config/mcp_config.json',
       setupCommand: 'npm run setup -- --host agy',
       stdioSetupCommand: 'npm run setup -- --host agy',
-      httpSetupCommand: http.command('agy'),
+      httpSetupCommand: 'npm run setup -- --host agy --transport http',
       supportsOneClickSetup: true,
       configText: agyStdio,
       stdioConfigText: agyStdio,
@@ -421,7 +424,7 @@ export function getClientConfigs(
       pathHint: '~/.cursor/mcp.json',
       setupCommand: 'npm run setup -- --host cursor',
       stdioSetupCommand: 'npm run setup -- --host cursor',
-      httpSetupCommand: http.command('cursor'),
+      httpSetupCommand: 'npm run setup -- --host cursor --transport http',
       deeplinkUrl: cursorStdioDeeplink,
       stdioDeeplinkUrl: cursorStdioDeeplink,
       httpDeeplinkUrl: cursorHttpDeeplink,
@@ -438,7 +441,7 @@ export function getClientConfigs(
       pathHint: claudeDesktopPathHint,
       setupCommand: 'npm run setup -- --host claude-desktop',
       stdioSetupCommand: 'npm run setup -- --host claude-desktop',
-      httpSetupCommand: http.command('claude-desktop'),
+      httpSetupCommand: 'npm run setup -- --host claude-desktop --transport http',
       supportsOneClickSetup: true,
       configText: claudeDesktopStdio,
       stdioConfigText: claudeDesktopStdio,
@@ -452,7 +455,7 @@ export function getClientConfigs(
       pathHint: '.vscode/mcp.json (or User mcp.json)',
       setupCommand: 'npm run setup -- --host vscode',
       stdioSetupCommand: 'npm run setup -- --host vscode',
-      httpSetupCommand: http.command('vscode'),
+      httpSetupCommand: 'npm run setup -- --host vscode --transport http',
       deeplinkUrl: vscodeStdioDeeplink,
       stdioDeeplinkUrl: vscodeStdioDeeplink,
       httpDeeplinkUrl: vscodeHttpDeeplink,
@@ -469,7 +472,7 @@ export function getClientConfigs(
       pathHint: 'DSH MCP Config / ~/.dsh/profiles/web/cordis.patch.yml',
       setupCommand: 'npm run setup -- --host dsh',
       stdioSetupCommand: 'npm run setup -- --host dsh',
-      httpSetupCommand: http.command('dsh'),
+      httpSetupCommand: 'npm run setup -- --host dsh --transport http',
       supportsOneClickSetup: false,
       configText: deepseekStdio,
       stdioConfigText: deepseekStdio,
@@ -497,11 +500,11 @@ export function getClientConfigs(
       pathHint: 'Hermes active profile / config.yaml',
       setupCommand: 'npm run setup -- --host hermes',
       stdioSetupCommand: 'npm run setup -- --host hermes',
-      httpSetupCommand: http.command('hermes'),
+      httpSetupCommand: 'npm run setup -- --host hermes --transport http',
       supportsOneClickSetup: true,
       configText: hermesStdio,
       stdioConfigText: hermesStdio,
-      httpConfigText: stringifyYaml({ mcp_servers: { opentv: { ...http.entry('hermes') } } }),
+      httpConfigText: stringifyYaml({ mcp_servers: { opentv: { url: endpoint, ...http } } }),
     },
     {
       id: 'opencode',
@@ -511,7 +514,7 @@ export function getClientConfigs(
       pathHint: '~/.config/opencode/opencode.json',
       setupCommand: 'npm run setup -- --host opencode',
       stdioSetupCommand: 'npm run setup -- --host opencode',
-      httpSetupCommand: http.command('opencode'),
+      httpSetupCommand: 'npm run setup -- --host opencode --transport http',
       supportsOneClickSetup: true,
       configText: opencodeStdio,
       stdioConfigText: opencodeStdio,
@@ -525,7 +528,7 @@ export function getClientConfigs(
       pathHint: 'WorkBuddy MCP Settings (Stdio / HTTP)',
       setupCommand: 'npm run setup -- --host workbuddy',
       stdioSetupCommand: 'npm run setup -- --host workbuddy',
-      httpSetupCommand: http.command('workbuddy'),
+      httpSetupCommand: 'npm run setup -- --host workbuddy --transport http',
       supportsOneClickSetup: false,
       configText: workbuddyStdio,
       stdioConfigText: workbuddyStdio,
@@ -539,7 +542,7 @@ export function getClientConfigs(
       pathHint: 'Any Streamable HTTP or Stdio MCP Host',
       setupCommand: 'npm run setup -- --host chatgpt',
       stdioSetupCommand: 'npm run setup -- --host chatgpt',
-      httpSetupCommand: http.command('chatgpt'),
+      httpSetupCommand: 'npm run setup -- --host chatgpt --transport http',
       supportsOneClickSetup: false,
       configText: chatgptHttp,
       stdioConfigText: chatgptStdio,
@@ -554,7 +557,7 @@ export function getClientConfigs(
     recommendedTimeoutSec: DEFAULT_MCP_TOOL_TIMEOUT_SEC,
     translocated: isMacAppTranslocated({ repoRoot: repoDir }),
     appVersion: OPENTV_INSTALLER_APP_VERSION,
-    clients: clients.map(client => ({ ...client, httpEndpoint: install?.clientEndpoints?.[client.hostId] })),
+    clients,
     tools: listMcpToolCatalog(),
     resources: resourcesOverride ?? listMcpResourceCatalog(),
   };

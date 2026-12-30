@@ -47,7 +47,10 @@
           "$ref": "common.schema.json#/$defs/portableOutputPath"
         },
         "animation": {
-          "$ref": "common.schema.json#/$defs/animation"
+          "enum": [
+            "trace",
+            "none"
+          ]
         },
         "feedback_links": {
           "type": "boolean",
@@ -57,10 +60,22 @@
           "$ref": "common.schema.json#/$defs/returnLink"
         },
         "visual_preset": {
-          "$ref": "common.schema.json#/$defs/visualPreset"
+          "enum": [
+            "classic",
+            "signal-flow",
+            "blueprint",
+            "editorial",
+            "sketch",
+            "pastel",
+            "playbook",
+            "notebook"
+          ]
         },
         "quality_profile": {
-          "$ref": "common.schema.json#/$defs/qualityProfile"
+          "enum": [
+            "standard",
+            "showcase"
+          ]
         },
         "parentHref": {
           "$ref": "common.schema.json#/$defs/parentHref"
@@ -187,7 +202,12 @@
             "maximum": 5
           },
           "variant": {
-            "$ref": "common.schema.json#/$defs/variant"
+            "enum": [
+              "default",
+              "emphasis",
+              "security",
+              "dashed"
+            ]
           },
           "nodeIds": {
             "type": "array",
@@ -239,7 +259,12 @@
             "maximum": 5
           },
           "variant": {
-            "$ref": "common.schema.json#/$defs/variant"
+            "enum": [
+              "default",
+              "emphasis",
+              "security",
+              "dashed"
+            ]
           }
         }
       }
@@ -332,9 +357,6 @@
           },
           "icon": {
             "$ref": "common.schema.json#/$defs/nodeIcon"
-          },
-          "tone": {
-            "$ref": "common.schema.json#/$defs/nodeTone"
           },
           "brand": {
             "$ref": "common.schema.json#/$defs/brandMark"
@@ -496,7 +518,12 @@
       }
     },
     "side": {
-      "$ref": "common.schema.json#/$defs/side"
+      "enum": [
+        "left",
+        "right",
+        "top",
+        "bottom"
+      ]
     }
   },
   "if": {
@@ -576,6 +603,15 @@
           "required": [
             "col"
           ]
+        }
+      },
+      "edges": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "condition": false
+          }
         }
       }
     }

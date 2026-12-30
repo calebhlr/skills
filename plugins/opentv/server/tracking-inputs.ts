@@ -49,7 +49,6 @@ export interface OpenTvTrackerOptions {
   readonly environment?: string | null;
   readonly forceAllowInTests?: boolean;
   readonly fetch?: typeof fetch;
-  readonly networkReady?: Promise<void>;
   readonly flushIntervalMs?: number;
   readonly batchSize?: number;
   readonly sdkName?: string;

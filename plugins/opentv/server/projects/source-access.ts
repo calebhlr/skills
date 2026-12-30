@@ -1,5 +1,4 @@
-import { isCanonicalProjectId, ProjectNotFoundError } from './project-id.ts';
-import type { ProjectStore } from './store.ts';
+import { isCanonicalProjectId, type ProjectStore } from './store.ts';
 
 export type ProjectAccess = (id: string) => boolean;
 
@@ -21,8 +20,7 @@ export function singleProjectInputs(projectId: string, allowed?: ProjectAccess):
   };
 }
 
-export function unresolvedInputReason(error: unknown, externalOwner?: string) {
-  if (error instanceof ProjectNotFoundError && error.projectId === externalOwner) return 'missing';
+export function unresolvedInputReason(error: unknown) {
   return error instanceof AssetAccessError ? error.reason : 'unreadable';
 }
 

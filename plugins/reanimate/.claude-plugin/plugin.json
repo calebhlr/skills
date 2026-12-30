@@ -1,0 +1,12 @@
+{
+  "name": "reanimate",
+  "description": "Clone a section, widget, page or animation from any reference (a live website URL, a screen recording, an mp4/mov/webm, a gif, a Lottie file, a prototype export) frame by frame into the user's own codebase, then record the clone and verify it against the reference frame by frame, iterating until…",
+  "author": {
+    "name": "Caleb Lopes",
+    "url": "https://instagram.com/ocaleblopes"
+  },
+  "repository": "https://github.com/NiazMorshed2007/reanimate",
+  "keywords": [
+    "video"
+  ]
+}

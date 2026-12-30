@@ -1,4 +1,3 @@
-import { knownFailure } from './errors.ts';
 import { hash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { ModelDescriptor, ModelModality } from '../../shared/types.ts';
@@ -191,7 +190,7 @@ export async function generateFalMedia(opts: {
     const statusJson = (await statusRes.json()) as { status?: string; error?: unknown };
     if (statusJson.status === 'COMPLETED') {
       if (statusJson.error) {
-        throw knownFailure(new Error(`fal generation failed: ${JSON.stringify(statusJson.error)}`), 'upstream_task_failed');
+        throw new Error(`fal generation failed: ${JSON.stringify(statusJson.error)}`);
       }
       const res = await fetch(responseUrl.href, {
         headers: falHeaders(opts.apiKey),

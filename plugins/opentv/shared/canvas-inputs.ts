@@ -1,26 +1,10 @@
 import { canonicalizeVideoMode } from './model-capabilities.ts';
-import { isManualStoryboard } from './canvas-ports.ts';
 import { getOrderedIncomingEntries } from './media-refs.ts';
-import { storyboardText } from './scene-dialogue.ts';
 import type { AssetRef, CanvasDocument, CanvasNode, NodeType, StoryEntity } from './types.ts';
-
-function connectedText(source: CanvasNode, target?: NodeType, canvas?: CanvasDocument, planned?: ReadonlySet<string>) {
-  const { data } = source;
-  const prompt = data.prompt?.trim();
-  // The output can hold captions or an earlier brief. An image reads the current brief, or the shots without one.
-  if (target === 'image' && source.type === 'script' && isManualStoryboard(data) &&
-      data.storyIdea !== undefined && (!prompt || prompt !== data.storyIdea.trim())) {
-    return [prompt || storyboardText(data.scriptShots!),
-      ...upstreamTextParts(getOrderedIncomingEntries(canvas, source.id), planned)].join('\n\n');
-  }
-  return data.outputText?.trim() || prompt;
-}
 
 export function upstreamTextParts(
   entries: readonly { source: CanvasNode }[],
   planned?: ReadonlySet<string>,
-  target?: NodeType,
-  canvas?: CanvasDocument,
 ): string[] {
   const parts: string[] = [];
   const seen = new Set<string>();
@@ -28,7 +12,7 @@ export function upstreamTextParts(
     if (source.type !== 'text' && source.type !== 'script' && source.type !== 'director') continue;
     if (seen.has(source.id)) continue;
     seen.add(source.id);
-    const text = connectedText(source, target, canvas, planned);
+    const text = source.data.outputText?.trim() || source.data.prompt?.trim();
     if (text) parts.push(text);
     else if (planned?.has(source.id)) parts.push(`__planned_text__:${source.id}`);
   }
@@ -79,7 +63,7 @@ export function referenceRoleConflict(canvas: CanvasDocument | undefined, node: 
   });
 }
 
-export function lockedReferenceImages(canvas: CanvasDocument, entities?: readonly StoryEntity[]) {
+function lockedReferenceImages(canvas: CanvasDocument, entities?: readonly StoryEntity[]) {
   const lock = canvas.consistencyLock;
   if (!lock?.locked || !entities?.length) return [];
   const sources = new Set(entities.filter(e => lock.characterIds?.includes(e.id)).map(e => e.refNodeId));
@@ -102,19 +86,9 @@ export function withReferenceDependencies(canvas: CanvasDocument, entities?: rea
   return { ...canvas, edges };
 }
 
-function plannedImageCount(source: CanvasNode) {
-  return source.type === 'image' ? Math.max(1, Math.min(4, Math.round(source.data.batchCount ?? 1))) : 1;
-}
-
-// Use the same placeholder for each output whether it arrives by wire or character lock.
-export function plannedImagePaths(source: CanvasNode) {
-  return Array.from({ length: plannedImageCount(source) }, (_, index) => `__planned_image__:${index}:${source.id}`);
-}
-
 export function referencePlan(canvas: CanvasDocument | undefined, node: CanvasNode, planned?: ReadonlySet<string>,
   entities?: readonly StoryEntity[], consumed: readonly { kind: string }[] = []) {
   const kinds = consumed.map(ref => ref.kind);
-  let images = kinds.filter(kind => kind === 'image').length;
   let batched = (node.data.batchCount ?? 1) !== 1;
   if (canvas && planned?.size) {
     const ids = new Set(canvas.edges.filter(edge => edge.target === node.id).map(edge => edge.source));
@@ -124,12 +98,11 @@ export function referencePlan(canvas: CanvasDocument | undefined, node: CanvasNo
       if (source.type === 'stage3d' && !connectedImageAssets(source, node.type)?.length) continue;
       const kind = source.type === 'editor' ? 'video' : source.type === 'stage3d' ? 'image' : source.type;
       if (kind !== 'image' && kind !== 'video' && kind !== 'audio') continue;
-      if (kind === 'image') images += plannedImageCount(source);
-      else kinds.push(kind);
+      kinds.push(kind);
       if ((source.data.batchCount ?? 1) !== 1) batched = true;
     }
   }
-  return { batched, images,
+  return { batched, images: kinds.filter(k => k === 'image').length,
     videos: kinds.filter(k => k === 'video'), audio: kinds.filter(k => k === 'audio') };
 }
 

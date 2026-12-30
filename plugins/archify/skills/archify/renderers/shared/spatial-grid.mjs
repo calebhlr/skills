@@ -4,25 +4,9 @@
 // inserted item instead, which stays a superset of what the box reaches.
 const DEFAULT_MAX_CELLS = 4096;
 
-// Index a drawing once. The caller still measures each nearby segment exactly.
-export function indexSegments(segments) {
-  const grid = createSpatialGrid(120);
-  for (const segment of segments) {
-    const { start: [x1, y1], end: [x2, y2] } = segment;
-    grid.insert({
-      minX: Math.min(x1, x2), maxX: Math.max(x1, x2),
-      minY: Math.min(y1, y2), maxY: Math.max(y1, y2),
-    }, segment);
-  }
-  return grid;
-}
-
 export function createSpatialGrid(cellSize, { maxCells = DEFAULT_MAX_CELLS } = {}) {
   const buckets = new Map();
   const items = [];
-  const itemIds = new Map();
-  let seenStamp = new Int32Array(64);
-  let stamp = 0;
   // Items whose own box cannot be walked are candidates for every query.
   const overflow = [];
   const rangeOf = (box) => ({
@@ -40,20 +24,9 @@ export function createSpatialGrid(cellSize, { maxCells = DEFAULT_MAX_CELLS } = {
   return {
     insert(box, item) {
       items.push(item);
-      let id = itemIds.get(item);
-      if (id === undefined) {
-        id = itemIds.size;
-        itemIds.set(item, id);
-        if (id >= seenStamp.length) {
-          const grown = new Int32Array(seenStamp.length * 2);
-          grown.set(seenStamp);
-          seenStamp = grown;
-        }
-      }
-      const entry = { id, item };
       const range = rangeOf(box);
       if (!walkable(range)) {
-        overflow.push(entry);
+        overflow.push(item);
         return;
       }
       if (range.y0 > range.y1) return;
@@ -63,18 +36,14 @@ export function createSpatialGrid(cellSize, { maxCells = DEFAULT_MAX_CELLS } = {
         for (let y = range.y0; y <= range.y1; y += 1) {
           let bucket = column.get(y);
           if (!bucket) { bucket = []; column.set(y, bucket); }
-          bucket.push(entry);
+          bucket.push(item);
         }
       }
     },
     query(box) {
       const range = rangeOf(box);
       if (!walkable(range)) return items.slice();
-      stamp += 1;
-      if (stamp === 0x7fffffff) {
-        seenStamp.fill(0);
-        stamp = 1;
-      }
+      const seen = new Set();
       const found = [];
       for (let x = range.x0; x <= range.x1; x += 1) {
         const column = buckets.get(x);
@@ -82,19 +51,17 @@ export function createSpatialGrid(cellSize, { maxCells = DEFAULT_MAX_CELLS } = {
         for (let y = range.y0; y <= range.y1; y += 1) {
           const bucket = column.get(y);
           if (!bucket) continue;
-          for (let i = 0; i < bucket.length; i += 1) {
-            const entry = bucket[i];
-            if (seenStamp[entry.id] === stamp) continue;
-            seenStamp[entry.id] = stamp;
-            found.push(entry.item);
+          for (const item of bucket) {
+            if (seen.has(item)) continue;
+            seen.add(item);
+            found.push(item);
           }
         }
       }
-      for (let i = 0; i < overflow.length; i += 1) {
-        const entry = overflow[i];
-        if (seenStamp[entry.id] === stamp) continue;
-        seenStamp[entry.id] = stamp;
-        found.push(entry.item);
+      for (const item of overflow) {
+        if (seen.has(item)) continue;
+        seen.add(item);
+        found.push(item);
       }
       return found;
     },

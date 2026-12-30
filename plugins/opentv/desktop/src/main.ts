@@ -16,6 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { DesktopAppInfo, DesktopMenuAction, DesktopPlatform } from './preload.ts';
 import { parseUiLocale, type UiLocale } from '../../shared/ui-preferences.ts';
+import { isAllowedExternalUrl } from '../../shared/external-urls.ts';
 import type { UpdateChannel } from './updatePolicy.ts';
 import type { createDesktopUpdates } from './updates.ts';
 import { protectExit } from './exitWork.ts';
@@ -25,6 +26,7 @@ import { toastRequest, updateReadiness } from './updateActivation.ts';
 import { createDesktopTracker } from './desktopTracking.ts';
 import { createSessionHealth } from './sessionHealth.ts';
 import { splashUrl, startupPaths } from './startup.ts';
+import { startMemorySampler } from './memory-sampler.ts';
 import { cacheController } from './compile-cache.ts';
 import type { createUpdateTracking } from './updateTracking.ts';
 import type { UpdateBanner } from './updateBanner.ts';
@@ -70,7 +72,7 @@ app.setPath('sessionData', profile);
 app.setPath('crashDumps', crashDumps);
 if (existsSync(logs)) app.setPath('logs', logs);
 
-// Electron takes the macOS Keychain service and Linux password store name
+// Electron 43 takes the macOS Keychain service and Linux password store name
 // from app.name during PostCreateMainMessageLoop, before ready.
 if (platform !== 'win32') app.setName(profileName);
 if (platform === 'win32' && app.isPackaged) app.setAppUserModelId(isolated ? 'io.opentv.desktop.candidate' : 'io.opentv.desktop');
@@ -588,7 +590,6 @@ function registerIpc(): void {
   );
 
   handle('opentv:open-external', async (_win, url: string) => {
-    const { isAllowedExternalUrl } = await import('../../shared/external-urls.ts');
     if (!isAllowedExternalUrl(url)) {
       return { ok: false, error: 'Unsupported external URL protocol' };
     }
@@ -993,10 +994,9 @@ void app.whenReady().then(async () => {
   ({ menuTemplate } = await import('./menuTemplate.ts'));
   registerIpc();
   installMenu();
-  if (performanceTracker) void import('./memory-sampler.ts').then(({ startMemorySampler }) => {
-    if (shutdown.active) return;
+  if (performanceTracker) {
     app.on('will-quit', startMemorySampler(performanceTracker, () => app.getAppMetrics(), () => sidecar.readRss()));
-  }).catch(() => diagnostics.logger.log('main', 'warn', 'memory_sampler_unavailable'));
+  }
   // Only cross-version confirmations need tracking before the first check.
   const pendingUpdate = ['pending-update.json', 'pending-update-results.json'].some(file => existsSync(path.join(profile, file)));
   await Promise.all([openMainWindow(startupPreferences, true), pendingUpdate && initializeUpdates()]);

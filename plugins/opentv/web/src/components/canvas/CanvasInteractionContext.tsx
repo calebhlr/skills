@@ -30,7 +30,6 @@ export interface PortQuickAddPayload {
 }
 
 export interface CanvasInteractionContextValue {
-  groupSelected?: boolean;
   directorBranches?: ReturnType<typeof getDirectorBranches>;
   activeConnect: ActiveConnectState | null;
   pendingConnect: PendingConnectState | null;

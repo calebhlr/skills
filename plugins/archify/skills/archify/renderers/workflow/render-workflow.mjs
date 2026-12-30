@@ -6,43 +6,18 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkRenderOutputHtml } from '../../scripts/check-render-output.mjs';
 import { loadDiagramWithBrandMarks, renderDiagramHtml, writeDiagram } from '../shared/cli.mjs';
-import { installRendererDiagnosticBoundary, recordDiagnostic, throwDiagnosticError, withIsolatedDiagnosticRecording } from '../shared/diagnostics.mjs';
-import { layoutReportToV2, normalizeLayoutFormat, parseLayoutFormatArg } from '../shared/layout-report.mjs';
+import { recordDiagnostic, throwDiagnosticError, withIsolatedDiagnosticRecording } from '../shared/diagnostics.mjs';
 import { compileWorkflow } from './workflow-compiler.mjs';
 import { exceptionLaneAdvisories } from './workflow-validation.mjs';
 import { sameEntry } from '../shared/path-semantics.mjs';
 
-function stripLayoutFormatArgs(argv) {
-  const cleaned = [];
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === '--layout-format') {
-      i += 1;
-      continue;
-    }
-    if (typeof arg === 'string' && arg.startsWith('--layout-format=')) continue;
-    cleaned.push(arg);
-  }
-  return cleaned;
-}
-
 export async function renderFile() {
-  if (!rendererContext()) installRendererDiagnosticBoundary();
   const runtime = rendererContext() ?? process;
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
-  const layoutJson = runtime.argv.includes('--layout-json');
-  const argvLayoutFormat = parseLayoutFormatArg(runtime.argv);
-  const rawEnvLayoutFormat = rendererEnv()?.ARCHIFY_LAYOUT_FORMAT;
-  const envLayoutFormat = rawEnvLayoutFormat !== undefined
-    ? normalizeLayoutFormat(rawEnvLayoutFormat, 'ARCHIFY_LAYOUT_FORMAT')
-    : undefined;
-  const layoutFormat = argvLayoutFormat ?? envLayoutFormat ?? 'v1';
-  const cliArgs = stripLayoutFormatArgs(runtime.argv.filter((arg) => arg !== '--layout-json'));
   const { diagram: workflow, template, outPath, sourceEvidence, sourceWarnings } = await loadDiagramWithBrandMarks({
     rendererDir: __dirname,
     diagramType: 'workflow',
-    defaultExample: 'agent-tool-call.workflow.json',
-    argv: cliArgs,
+    defaultExample: 'agent-tool-call.workflow.json'
   });
 
   const artifact = {
@@ -53,6 +28,7 @@ export async function renderFile() {
   try {
     const options = {
       workflow,
+      embedded: rendererEnv().ARCHIFY_EMBEDDED_WORKFLOW === '1',
       qualityProfile: rendererEnv().ARCHIFY_QUALITY_PROFILE || workflow.meta?.quality_profile,
       sourceEvidence,
       verifyRenderedSvg(candidateSvg, { complete = false, diagram = workflow } = {}) {
@@ -67,7 +43,7 @@ export async function renderFile() {
     const plans = [];
     const withinBudget = workflow.nodes.length <= 40 && workflow.edges.length <= 64;
     let rescue;
-    if (options.qualityProfile === 'showcase' && canFoldWorkflow(workflow)
+    if (!options.embedded && options.qualityProfile === 'showcase' && canFoldWorkflow(workflow)
         && (workflow.layout?.mode === 'auto' || rendererEnv().ARCHIFY_AUTOMATIC_REFLOW === '1')) {
       const trial = layoutFeedback => compileWorkflow({ ...options, twoDimensional: true, layoutFeedback });
       if (workflow.edges.length) rescue = () => trial({ rescue: true });
@@ -123,10 +99,8 @@ export async function renderFile() {
     throw error;
   }
 
-  const layoutReport = () => {
-    const base = { ok: compiled.ok, diagram_type: 'workflow', ...compiled.receipt };
-    return layoutFormat === 'v2' ? layoutReportToV2(base) : base;
-  };
+  const layoutJson = runtime.argv.includes('--layout-json');
+  const layoutReport = () => ({ ok: compiled.ok, diagram_type: 'workflow', ...compiled.receipt });
 
   if (layoutJson) {
     runtime.stdout.write(`${JSON.stringify(layoutReport(), null, 2)}\n`);

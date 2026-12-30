@@ -19,7 +19,7 @@ import {
   rendererFailure,
   rendererPath,
   runArtifactStage,
-  runNodeStage,
+  runNode,
   setCliExitCode,
   skillRoot,
   usage,
@@ -31,16 +31,16 @@ import {
   releaseOwnedStagingBindings,
 } from './staging.mjs';
 
-async function commandExamples(args, { prepare = false } = {}) {
+function commandExamples(args, { prepare = false } = {}) {
   const unknown = args.find((arg) => arg.startsWith('--'));
   if (unknown) fail(`Unknown examples option "${unknown}".`);
   if (args.length) fail(usage());
   if (prepare) return true;
-  const result = await runNodeStage([path.join(skillRoot, 'scripts/render-examples.mjs')], { cwd: skillRoot });
+  const result = runNode([path.join(skillRoot, 'scripts/render-examples.mjs')], { cwd: skillRoot });
   if (result.status !== 0) exitFrom(result);
 }
 
-async function commandGuide(args) {
+async function commandGuide(args, { prepare = false } = {}) {
   const output = cliConsole();
   let lang;
   let draft;

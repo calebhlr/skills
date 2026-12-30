@@ -1,4 +1,3 @@
-import type { TemplateInput } from '../shared/canvas-groups.ts';
 import { rm, readFile, stat } from './projects/project-files.ts';
 import { projectListResponse } from './projects/listing.ts';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -6,7 +5,7 @@ import { BRAND } from '../shared/brand.ts';
 import { withTraceSampling } from './providers/amr-request.ts';
 import { runServer } from './run-server.ts';
 import { sessionProfile } from './mcp/session.ts';
-import { createVerificationFailureTracker, parseOptionalLoopbackMcpEndpoint, validateLoopbackMcpEndpoint, verifyHttpMcpEndpoint } from './mcp/endpoint.ts';
+import { validateLoopbackMcpEndpoint } from './mcp/endpoint.ts';
 import { apiSession, listenerOrigin, matchesToken, mcpSession, sessionToken } from './local-auth.ts';
 import { GenerationTrace } from './generation-tracking.ts';
 import { waitForProxyOrAbort } from '../shared/desktop-startup.ts';
@@ -21,14 +20,15 @@ import { monitorDesktopStalls, monitorHeap } from './desktop-watchdog.ts';
 import { membershipRoutes } from './tv-membership.ts';
 import { rechargeRoutes } from './recharge.ts';
 import { desktopPolicy, desktopConsentChanged, desktopFailure } from './desktop-diagnostics.ts';
-import { createVoiceHttpServer, mountLazyVoice } from './lazy-voice.ts';
-import { fileTranscriptionRoutes } from './file-transcription.ts'; import { registerAssetTransforms } from './projects/asset-transforms.ts';
+import { mountLazyVoice } from './lazy-voice.ts';
+import { fileTranscriptionRoutes } from './file-transcription.ts';
 import { goPricing } from './go-pricing.ts';
 import { getOpenTvPricingConfig } from './pricing-cms.ts';
 import { catalogQuery } from './providers/catalog-query.ts';
 import { desktopSecrets, KeychainUnavailableError } from './providers/desktop-secrets.ts';
 import { rendererPolicy } from './renderer-policy.ts';
-import type { Server } from 'node:http';
+import { getRequestListener } from '@hono/node-server';
+import { createServer as createHttpServer, type Server } from 'node:http';
 import { httpShutdown } from './http-shutdown.ts';
 import { randomUUID } from 'node:crypto';
 import { createReadStream, existsSync } from 'node:fs';
@@ -90,7 +90,6 @@ import type { RunConfirmation } from '../shared/run-review.ts';
 import { type ExpectedVideoSpecs, parseWorkflowScope } from '../shared/workflow-scope.ts';
 import { validFirstTurn, type CreateSessionInput, type UpdateAgentSessionPatch } from '../shared/agent-session-utils.ts';
 import { AgentRuntime, readSwitchedAgentModel, type SendAgentMessageInput } from './agents/runtime.ts';
-import { isRequestAbort, readAgentInput, readStopRequest } from './agents/turn-request.ts';
 import { closeEventStreamOnAbort, emitEvent, eventBus } from './events.ts';
 import { managedSessionRecovery, syncStartupIntegrations, waitForStartupMcpReady } from './mcp/startup.ts';
 import { checkHttpMcpEndpoint, checkStdioMcpTransport, type StdioMcpTransportConfig } from './mcp/doctor.ts';
@@ -131,6 +130,7 @@ import type { ConsumedMediaRef, MediaInputKind } from '../shared/node-validation
 import { hostedApiPrefix, standaloneApiPrefix } from '../shared/api-prefix.ts';
 import { assetResponse, serializeAssets } from './asset-response.ts';
 import { isSafeRelativeAssetPath } from '../shared/asset-urls.ts';
+import { storedAsset } from './projects/asset-paths.ts';
 import { computeUsageAnalytics } from './projects/analytics.ts';
 import { exportProjectZip, importProjectZip, MAX_ARCHIVE_BYTES, streamProjectZip } from './projects/archive.ts';
 import { extractProjectEntities } from './projects/entities.ts';
@@ -158,7 +158,6 @@ import { isModelAvailable } from '../shared/model-capabilities.ts';
 import { currentTextTarget } from './agents/text-target.ts';
 import { VideoRecoveryAccessError } from './providers/errors.ts';
 import { cancelPendingLogin, getCachedAccountUserId } from './providers/opendesign.ts';
-import type { SkillImportInput } from '../shared/skill-authoring.ts';
 import { SkillStore, SkillStoreError, type SkillStoreOptions } from './skills/store.ts';
 import {
   ALLOWED_SKILL_TEXT_EXTENSIONS,
@@ -268,6 +267,34 @@ function resolveRequestOrigin(req: Request, fallbackUrl: string): string {
   return fallbackUrl;
 }
 
+// The new asynchronous composer, queued follow-ups and the blocking API
+// share one contract. The client cannot supply a transport URL or signal.
+function readAgentInput(raw: unknown, projectId: string): SendAgentMessageInput | undefined {
+  const body = raw as SendAgentMessageInput;
+  if (!body || typeof body.content !== 'string'
+    || (body.singleReference !== undefined && (typeof body.singleReference !== 'string' || body.singleReference.length > 8000))
+    || (body.mode !== undefined && !['auto', 'canvas-only', 'plan'].includes(body.mode))
+    || (body.permissionMode !== undefined && !['auto', 'on-request'].includes(body.permissionMode))
+    || (body.followUpMode !== undefined && !['queue', 'steer'].includes(body.followUpMode))
+    || (body.canvasId !== undefined && (typeof body.canvasId !== 'string' || !body.canvasId.trim()))
+    || (body.expectedRevision !== undefined && typeof body.expectedRevision !== 'string')
+    || (body.attachments !== undefined && !Array.isArray(body.attachments))
+    || (body.mentions !== undefined && !Array.isArray(body.mentions))
+    || (body.skillIds !== undefined && (!Array.isArray(body.skillIds)
+      || body.skillIds.length > 16
+      || body.skillIds.some(id => typeof id !== 'string' || !id.trim())))
+    || (body.selectedNodeIds !== undefined && (!Array.isArray(body.selectedNodeIds)
+      || body.selectedNodeIds.some(id => typeof id !== 'string' || !id.trim())))) return;
+  const { content, agentId, modelId, reasoning, mode, permissionMode, followUpMode, mentions, skillIds,
+    selectedNodeIds, expectedRevision, explicitSettings, choiceCardResponse, canvasId, requestId } = body;
+  return {
+    content, locale: parseUiLocale(body.locale), singleReference: body.singleReference, agentId, modelId, reasoning, mode, permissionMode, followUpMode, mentions,
+    ...(skillIds?.length ? { skillIds: skillIds.map(id => id.trim()) } : {}),
+    selectedNodeIds, expectedRevision, explicitSettings, choiceCardResponse, canvasId, requestId,
+    attachments: body.attachments?.map(asset => storedAsset(asset, projectId)),
+  };
+}
+
 function dimensionsForAspectRatio(aspectRatio: AspectRatio | undefined): {
   width: number;
   height: number;
@@ -333,7 +360,7 @@ export async function createServer(
 
   const tracker = new OpenTvTracker({
     configFilePath: providers.configPath, configDir: path.dirname(providers.configPath),
-    getUserId: getCachedAccountUserId, networkReady: options.initialProxy, ...options.tracking,
+    getUserId: getCachedAccountUserId, ...options.tracking,
   });
   const readPublicOrigin = () => process.env.OPENTV_PUBLIC_ORIGIN?.trim().replace(/\/+$/, '');
   const isDirectLoopback = (req: Request) => !['x-forwarded-for', 'x-forwarded-host', 'forwarded'].some((h) => req.headers.has(h));
@@ -384,7 +411,6 @@ export async function createServer(
   let startupMcpReady: Promise<void> = Promise.resolve();
   let failedMcpHosts: string[] = [];
   let newMcpHosts: string[] = [];
-  const verificationFailures = createVerificationFailureTracker();
   const agentRuntime = new AgentRuntime({
     autoDetect,
     projectStore: store,
@@ -398,7 +424,7 @@ export async function createServer(
   });
 
   const app = new Hono();
-  const { server, mountStream } = await createVoiceHttpServer(app, env, !!options.canAccessProject);
+  const server = createHttpServer(getRequestListener(app.fetch));
   boot?.watch(server);
   const http = httpShutdown(server);
   app.use('*', http.guard);
@@ -660,7 +686,7 @@ export async function createServer(
     ? Promise.race([providers.getCanvasDraftScope(), delay(400, undefined, { ref: false })]).catch(() => undefined)
     : undefined;
 
-  api.get('/projects', c => projectListResponse(c, store, clientProject, startupDraftScope(c)));
+  api.get('/projects', c => projectListResponse(c, store, clientProject));
 
   api.post('/projects', c => store.withProjectCreation(async () => {
     const body = (await c.req.json().catch(() => ({}))) as {
@@ -994,7 +1020,6 @@ export async function createServer(
       duplicateFromCanvasId?: string; locale?: string;
       nodes?: CanvasDocument['nodes'];
       edges?: CanvasDocument['edges'];
-      groups?: CanvasDocument['groups'];
     };
     const canvas = body.duplicateFromCanvasId
       ? await store.duplicateCanvas(projectId, body.duplicateFromCanvasId, body.name, body.locale)
@@ -1002,7 +1027,6 @@ export async function createServer(
           name: body.name, locale: body.locale,
           nodes: body.nodes,
           edges: body.edges,
-          groups: body.groups,
         });
 
     const project = await store.getProject(projectId);
@@ -1085,19 +1109,19 @@ export async function createServer(
         }
       }
     }
-    const cachedTemplateVideos = new Set<string>();
     const mediaHealth = await inspectCanvasMediaHealth(store, project, canvas, {
-      signal: c.req.raw.signal, assets, cachedTemplateVideos,
+      signal: c.req.raw.signal,
+      assets,
     });
-    return c.json({ mediaHealth, cachedTemplateVideos: [...cachedTemplateVideos] }, 200, { 'Cache-Control': 'no-store' });
+    return c.json({ mediaHealth }, 200, { 'Cache-Control': 'no-store' });
   });
 
   api.put('/projects/:id/canvases/:cid', async (c) => {
     const projectId = c.req.param('id');
     const canvasId = c.req.param('cid');
     const body = (await c.req.json()) as Partial<
-      Pick<CanvasDocument, 'name' | 'nodes' | 'edges' | 'groups' | 'viewport' | 'consistencyLock'>
-    > & { expectedRevision?: string; clientSaveId?: string; preserveLipsyncConflicts?: boolean; historyRestore?: boolean };
+      Pick<CanvasDocument, 'name' | 'nodes' | 'edges' | 'viewport' | 'consistencyLock'>
+    > & { expectedRevision?: string; clientSaveId?: string; preserveLipsyncConflicts?: boolean };
     const headerRevision = c.req
       .header('if-match')
       ?.trim()
@@ -1112,10 +1136,9 @@ export async function createServer(
         patch: {
           ...(body.name !== undefined ? { name: body.name } : {}),
           ...(body.nodes !== undefined
-            ? { nodes: executor.mergeClientCanvasNodes(existing, body.nodes, body.historyRestore === true) }
+            ? { nodes: executor.mergeClientCanvasNodes(existing, body.nodes) }
             : {}),
           ...(body.edges !== undefined ? { edges: body.edges } : {}),
-          ...(body.groups !== undefined ? { groups: body.groups } : {}),
           ...(body.viewport !== undefined ? { viewport: body.viewport } : {}),
           ...(body.consistencyLock !== undefined
             ? { consistencyLock: body.consistencyLock }
@@ -1656,7 +1679,7 @@ export async function createServer(
       id => canReadProject(c, id),
     );
     return c.json(result);
-  }); registerAssetTransforms(api, store, canReadProject);
+  });
 
   api.post('/projects/:id/canvases/:cid/run', async (c) => {
     const projectId = c.req.param('id');
@@ -2140,7 +2163,16 @@ export async function createServer(
   });
 
   api.post('/templates', async (c) => {
-    const body = await c.req.json<TemplateInput>();
+    const body = (await c.req.json()) as {
+      id?: string;
+      name: string;
+      description?: string;
+      category?: WorkflowTemplate['category'];
+      aspectRatio?: AspectRatio;
+      tags?: string[];
+      nodes: CanvasDocument['nodes'];
+      edges: CanvasDocument['edges'];
+    };
     const template = await templateStore.saveTemplate(body);
     return c.json({ template }, 201);
   });
@@ -2784,30 +2816,20 @@ export async function createServer(
     const sessionId = c.req.param('sid');
     const body = readAgentInput(await c.req.json(), c.req.param('id'));
     if (!body) return c.json({ error: 'Invalid agent request.' }, 400);
-    try {
-      const result = await agentRuntime.startTurn(projectId, sessionId, {
-        ...body, fundingPreview: { scope: c.req.header('X-OpenTV-Account-Scope'), signal: c.req.raw.signal },
-        ...turnTelemetry(c.req.raw),
-      });
-      return c.json(result);
-    } catch (error) {
-      if (isRequestAbort(c.req.raw.signal, error)) return c.body(null, 204);
-      throw error;
-    }
+    const result = await agentRuntime.startTurn(projectId, sessionId, {
+      ...body, fundingPreview: { scope: c.req.header('X-OpenTV-Account-Scope'), signal: c.req.raw.signal },
+      ...turnTelemetry(c.req.raw),
+    });
+    return c.json(result);
   });
 
   api.post('/projects/:id/agent/sessions/:sid/stop', async (c) => {
-    const projectId = c.req.param('id');
-    const sessionId = c.req.param('sid');
-    const parsed = await readStopRequest(() => c.req.text());
-    if (!parsed.ok) return c.json({ error: 'Invalid stop request.' }, 400);
-    if (parsed.requestId) {
-      const session = await agentRuntime.stopSession(projectId, sessionId, parsed.requestId);
-      return c.json({ session, stopped: Boolean(session) });
-    }
-    const session = await agentRuntime.stopSession(projectId, sessionId);
+    const session = await agentRuntime.stopSession(
+      c.req.param('id'),
+      c.req.param('sid'),
+    );
     if (!session) return c.json({ error: 'Session not found' }, 404);
-    return c.json({ session, stopped: true });
+    return c.json({ session });
   });
 
   api.post('/projects/:id/agent/sessions/:sid/undo-deletion', async (c) => {
@@ -3070,9 +3092,25 @@ export async function createServer(
   });
 
   api.post('/skills/import', async (c) => {
-    const body = await c.req.json<SkillImportInput>().catch(() => null);
-    if (!body) return c.json({ error: 'JSON object body is required' }, 400);
-    const skill = await skillStore.importCustomSkill(body);
+    const body = (await c.req.json().catch(() => ({}))) as {
+      sourceDir?: string;
+      id?: string;
+      category?: SkillCategory;
+      mediaType?: SkillMediaType;
+      executionBoundary?: SkillExecutionBoundary;
+      force?: boolean;
+    };
+    if (!body.sourceDir || typeof body.sourceDir !== 'string') {
+      return c.json({ error: 'sourceDir is required' }, 400);
+    }
+    const skill = await skillStore.importCustomSkill({
+      sourceDir: body.sourceDir,
+      id: body.id,
+      category: body.category,
+      mediaType: body.mediaType,
+      executionBoundary: body.executionBoundary,
+      force: body.force,
+    });
     return c.json({ skill }, 201);
   });
 
@@ -3205,13 +3243,12 @@ export async function createServer(
     const { listMcpResourceCatalogAsync } = await import('./mcp/tools.ts');
     const { getClientConfigs } = await import('./mcp/http.ts');
     const resources = await listMcpResourceCatalogAsync(skillStore);
+    const baseConfig = getClientConfigs(origin, REPO_ROOT, resources, session());
     if (mcpToken) c.header('Cache-Control', 'no-store');
     const statusReport = await inspectMcpHostStatuses({
       ...mcpHostOptions(),
-      endpoint: `${origin.replace(/\/+$/, '')}/mcp`,
+      endpoint: baseConfig.endpoint,
     });
-    const failedVerifiedHosts = verificationFailures.apply(statusReport);
-    const baseConfig = getClientConfigs(origin, REPO_ROOT, resources, session(), statusReport);
     return c.json({
       ...baseConfig,
       translocated: statusReport.translocated,
@@ -3222,7 +3259,7 @@ export async function createServer(
       autoConnectedHosts: statusReport.autoConnectedHosts,
       dismissedHosts: statusReport.dismissedHosts,
       hostStatuses: statusReport.hosts,
-      failedHosts: [...new Set([...failedMcpHosts, ...failedVerifiedHosts])],
+      failedHosts: failedMcpHosts,
       newHosts: newMcpHosts.splice(0),
       clients: baseConfig.clients.map((client) => ({
         ...client,
@@ -3276,7 +3313,6 @@ export async function createServer(
             },
           }),
     ]), checks => checks.every(check => !check || check.ok));
-    if (httpCheck?.ok) verificationFailures.clearEndpoint(endpoint);
     const ok = (httpCheck ? httpCheck.ok : true) && (stdioCheck ? stdioCheck.ok : true);
     return c.json({ ok, endpoint, http: httpCheck, stdio: stdioCheck, checkedAt: new Date().toISOString() });
   });
@@ -3284,8 +3320,13 @@ export async function createServer(
   api.post('/mcp/setup', async (c) => {
     const origin = mcpToken ? currentBaseUrl : resolveRequestOrigin(c.req.raw, currentBaseUrl);
     const body = (await c.req.json().catch(() => ({}))) as {
-      host?: string; transport?: 'stdio' | 'http'; endpoint?: string;
-      installSkills?: boolean; dryRun?: boolean; force?: boolean; launcherOnly?: boolean; verify?: boolean;
+      host?: string;
+      transport?: 'stdio' | 'http';
+      installSkills?: boolean;
+      dryRun?: boolean;
+      force?: boolean;
+      launcherOnly?: boolean;
+      verify?: boolean;
     };
     if (!body.host || typeof body.host !== 'string') {
       return c.json({ error: 'host is required (e.g. codex, claude, claude-desktop, agy, cursor, opencode, hermes)' }, 400);
@@ -3293,26 +3334,28 @@ export async function createServer(
     if (body.transport !== undefined && body.transport !== 'stdio' && body.transport !== 'http') {
       return c.json({ error: 'Invalid transport; expected "stdio" or "http"' }, 400);
     }
-    const explicitEndpoint = parseOptionalLoopbackMcpEndpoint(body.endpoint);
     await startupMcpReady;
     const host = body.host;
     const setup = async () => {
       const result = await setupMcpHost({
-        ...mcpHostOptions(), host, transport: body.transport ?? 'stdio',
-        endpoint: explicitEndpoint, studioEndpoint: `${origin.replace(/\/+$/, '')}/mcp`,
-        installSkills: body.installSkills ?? true, dryRun: body.dryRun ?? false,
-        force: body.force ?? false, launcherOnly: body.launcherOnly ?? false,
+        ...mcpHostOptions(),
+        host,
+        transport: body.transport ?? 'stdio',
+        endpoint: `${origin.replace(/\/+$/, '')}/mcp`,
+        installSkills: body.installSkills ?? true,
+        dryRun: body.dryRun ?? false,
+        force: body.force ?? false,
+        launcherOnly: body.launcherOnly ?? false,
       });
-      const verification = body.verify !== false && !result.dryRun
-        ? result.transport === 'http'
-          ? await verifyHttpMcpEndpoint(result.endpoint, session())
-          : await probeStdio(result.transportConfig as any)
-        : null;
-      if (!result.dryRun) {
-        verificationFailures.record(result, verification);
-        if (!body.launcherOnly && verification?.ok !== false) {
-          failedMcpHosts = failedMcpHosts.filter(host => host !== result.host);
-        }
+      let verification = null;
+      if (body.verify !== false && !result.dryRun) {
+        verification =
+          result.transport === 'http'
+            ? await checkHttpMcpEndpoint(result.endpoint, { session: session() })
+            : await probeStdio(result.transportConfig as any);
+      }
+      if (!result.dryRun && !body.launcherOnly && verification?.ok !== false) {
+        failedMcpHosts = failedMcpHosts.filter(host => host !== result.host);
       }
       return { setup: result, verification };
     };
@@ -3337,7 +3380,6 @@ export async function createServer(
       force: body.force ?? false,
     });
     failedMcpHosts = failedMcpHosts.filter(host => host !== uninstall.host);
-    verificationFailures.clear(uninstall.host);
     newMcpHosts = newMcpHosts.filter(host => host !== uninstall.host);
     return c.json({ ok: true, uninstall });
   });
@@ -3349,7 +3391,6 @@ export async function createServer(
     await startupMcpReady;
     const result = await cleanupLocalIntegrations();
     failedMcpHosts = result.failedHosts;
-    verificationFailures.clearAll();
     newMcpHosts = [];
     return c.json(result);
   });
@@ -3392,7 +3433,6 @@ export async function createServer(
     if (config().killSwitches?.openSkydive === false) return unavailable(c);
     return withJobSignal(voiceWork.signal, next);
   });
-  mountStream?.(isLocalStudio, () => AbortSignal.any([http.signal, voiceWork.signal]));
   const legacy = desktopApp && apiToken ? await (await import('./legacy-voice.ts')).legacyVoice(providers.configPath, env) : undefined;
   const { stopLocalModelProcesses, asrWsUrl } = mountLazyVoice(app, providers, process.env, legacy);
 

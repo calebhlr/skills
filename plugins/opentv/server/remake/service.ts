@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { RemakeCapabilities, RemakeCastMember, RemakeLibraryItem, RemakeSample } from '../../shared/remake-types.ts';
 import type { AssetItem, ModelDescriptor } from '../../shared/types.ts';
-import { preferredAdaptImageChoice } from '../../shared/adapt-production.ts';
+import { preferredAdaptImageModel } from '../../shared/adapt-production.ts';
 import { reportPortraitFailure } from './portrait-error.ts';
 import { convertRemakePortrait } from '../media/ffmpeg.ts';
 import { REPO_ROOT } from '../paths.ts';
@@ -91,10 +91,8 @@ export class RemakeService {
     const pick = (list: ModelDescriptor[], ...preferred: string[]) =>
       preferred.find(id => list.some(m => m.id === id)) ??
       list.find(m => m.id.startsWith('opendesign:'))?.id ?? list[0]?.id ?? '';
-    const chosenImage = preferredAdaptImageChoice(images);
     return {
-      ...(chosenImage.imageProviderId ? { imageProviderId: chosenImage.imageProviderId } : {}),
-      imageModel: chosenImage.imageModel,
+      imageModel: preferredAdaptImageModel(images),
       videoModel: pick(videos, 'opendesign:happywan', 'opendesign:magi-2', 'opendesign:kling-4.5-preview', 'opendesign:wan-2.7', 'opendesign:doubao-seedance-2-5-flash-261115'),
       audioModel: pick(audio, 'opendesign:byteplus-tts-2', 'opendesign:elevenlabs-v3'),
     };
@@ -164,21 +162,9 @@ export class RemakeService {
     return items.filter(i => (!kind || i.kind === kind) && (i.name + ' ' + i.prompt).toLowerCase().includes(q));
   }
 
-  async generateCastPortrait(
-    input: { description: string; name?: string; aspectRatio?: string; styleHint?: string; imageProviderId?: string; imageModel?: string },
-    trackingCtx?: RequestTrackingContext,
-  ) {
+  async generateCast(input: { description: string; name?: string; aspectRatio?: string; styleHint?: string; imageModel?: string }, trackingCtx?: RequestTrackingContext) {
     const root = await this.libraryRoot();
-    const aspect = input.aspectRatio ?? '9:16';
-    let providerId = input.imageProviderId?.trim() || undefined;
-    let model = input.imageModel?.trim() || '';
-    if (!model) {
-      const candidates = await this.models('image');
-      const scoped = providerId ? candidates.filter(m => m.providerId === providerId) : candidates;
-      const chosen = preferredAdaptImageChoice(scoped, aspect);
-      model = chosen.imageModel;
-      providerId ??= chosen.imageProviderId;
-    }
+    const model = input.imageModel || preferredAdaptImageModel(await this.models('image'), input.aspectRatio ?? '9:16');
     if (!model) throw new RemakeError(422, 'PORTRAIT_MODEL', '暂无可用的生图模型，请检查登录和模型供应商设置。');
     const description = input.description.trim();
     if (!description) throw invalid();
@@ -192,43 +178,26 @@ export class RemakeService {
     let result: MediaGenerationResult | undefined;
     try {
       result = await trace.run(() => this.providers.generateImage({
-        model,
-        ...(providerId ? { providerId, requiredProviderId: providerId } : {}),
-        mode: 'text-to-image',
-        aspectRatio: aspect,
+        model, mode: 'text-to-image', aspectRatio: input.aspectRatio ?? '9:16',
         prompt: ['Canonical studio portrait for a multi-shot casting reference. One subject, front-facing,',
           'head and upper body visible, clear even lighting, neutral background, sharp unobstructed face,',
           'consistent facial features, hair and wardrobe. No text, no collage, no watermark.', description, input.styleHint].join(' '),
       }));
       trace.move('save');
       const portrait = await this.savePortrait(root, result, name, description, input.styleHint);
-      const effectiveProviderId = result.providerId || providerId;
-      const effectiveModel = result.modelId || model;
       trace.finish({
-        model: effectiveModel, modelProvider: effectiveProviderId,
+        model: result.modelId || model, modelProvider: result.providerId,
         estimatedCostUsd: result.estimatedCostUsd, outcome: 'success',
       });
-      return {
-        ...portrait,
-        ...(effectiveProviderId ? { providerId: effectiveProviderId } : {}),
-        model: effectiveModel,
-        modelUsed: effectiveModel,
-      };
+      return { ...portrait, modelUsed: result.modelId || model };
     } catch (error) {
       trace.finish({
-        model: result?.modelId || model, modelProvider: result?.providerId || providerId,
+        model: result?.modelId || model, modelProvider: result?.providerId,
         estimatedCostUsd: result?.estimatedCostUsd, outcome: 'failure', error,
       });
       if (!result) reportPortraitFailure(error);
       throw error;
     }
-  }
-
-  async generateCast(
-    input: { description: string; name?: string; aspectRatio?: string; styleHint?: string; imageProviderId?: string; imageModel?: string },
-    trackingCtx?: RequestTrackingContext,
-  ) {
-    return this.generateCastPortrait(input, trackingCtx);
   }
 
   private async savePortrait(root: string, result: MediaGenerationResult, name: string,

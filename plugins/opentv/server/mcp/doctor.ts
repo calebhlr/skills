@@ -573,9 +573,8 @@ export async function checkHttpMcpEndpoint(
       latencyMs: Date.now() - startedAt,
     };
   } catch (error) {
-    const err = error as Error & { cause?: { code?: string; message?: string } };
-    const detail = err?.cause?.code || err?.cause?.message || (error instanceof Error ? error.message : String(error));
-    return fail('MCP_HTTP_UNREACHABLE', `Could not reach ${endpoint}: ${detail}`);
+    const message = error instanceof Error ? error.message : String(error);
+    return fail('MCP_HTTP_UNREACHABLE', message);
   } finally {
     if (sessionId) {
       await send(endpoint, { redirect: 'error',

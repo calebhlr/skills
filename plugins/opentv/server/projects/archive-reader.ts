@@ -37,18 +37,6 @@ export async function withArchive<T>(source: Buffer | string, read: (zip: ZipFil
   }
 }
 
-export function archiveFileTarget(name: string) {
-  // Old uploads could end in a dot. Allow it only on an asset leaf.
-  const target = name.startsWith('assets/') && name.endsWith('.') ? name.slice(0, -1) : name;
-  if (/[:\0]/.test(target) || target.split('/').some(p => !p || /[. ]$/.test(p))) return;
-  return target;
-}
-
-export function isArchiveMetadata(name: string) {
-  return /(?:^|\/)(?:thumbs\.db|desktop\.ini)$/i.test(name) ||
-    name.split('/').some(part => part === '__MACOSX' || part === '.DS_Store');
-}
-
 export async function archiveEntries(zip: ZipFile) {
   const entries: Entry[] = [];
   let expanded = 0;
@@ -62,7 +50,8 @@ export async function archiveEntries(zip: ZipFile) {
     if (((entry.externalFileAttributes >>> 16) & 0xf000) === 0xa000) {
       throw new Error('Unsafe path in archive: ' + entry.fileName);
     }
-    if (entry.fileName.endsWith('/') || isArchiveMetadata(entry.fileName)) continue;
+    if (entry.fileName.endsWith('/') || /(?:^|\/)(?:thumbs\.db|desktop\.ini)$/i.test(entry.fileName) ||
+        entry.fileName.split('/').some(p => p === '__MACOSX' || p === '.DS_Store')) continue;
     entries.push(entry);
   }
   if (!entries.length) throw new Error(`Invalid ${BRAND.displayName} archive: no files found`);
@@ -74,9 +63,11 @@ export async function archiveEntries(zip: ZipFile) {
     const loose = prefix && !entry.fileName.includes('/');
     if (!loose && !entry.fileName.startsWith(prefix)) throw new Error(`Invalid ${BRAND.displayName} archive: missing project.json`);
     const name = loose ? entry.fileName : entry.fileName.slice(prefix.length);
-    // Keep the original path for references but reject Windows aliases in either order.
-    const target = archiveFileTarget(name);
-    if (!target || (!loose && (files.has(target) || files.has(target + '.')))) {
+    // Old uploads could end in a dot. Allow it only on an asset leaf, keeping
+    // the original path for references but rejecting Windows aliases in either order.
+    const target = name.startsWith('assets/') && name.endsWith('.') ? name.slice(0, -1) : name;
+    if ((!loose && (files.has(target) || files.has(target + '.'))) || /[:\0]/.test(target) ||
+        target.split('/').some(p => !p || /[. ]$/.test(p))) {
       throw new Error('Unsafe path in archive: ' + name);
     }
     // Only this project may populate its URL-keyed cache, never an imported bundle.

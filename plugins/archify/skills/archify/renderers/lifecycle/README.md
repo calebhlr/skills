@@ -14,10 +14,6 @@ from the JSON file.
 
 ## Input
 
-Start with [deployment-release.lifecycle.json](../../examples/deployment-release.lifecycle.json) for a complete input.
-The JSON below is a **structural skeleton**. The empty arrays are placeholders
-and this snippet will fail validation as written. Define every state named by `mainPath` and connect each consecutive pair in `transitions`.
-
 ```json
 {
   "schema_version": 3,
@@ -29,6 +25,8 @@ and this snippet will fail validation as written. Define every state named by `m
   "cards": []
 }
 ```
+
+A complete example lives at `archify/examples/deployment-release.lifecycle.json`.
 
 - `mainPath` is the happy path from the initial state. Every consecutive pair
   needs a transition; the first such transition is drawn as the main row.
@@ -118,8 +116,11 @@ remain subject to the corridor check.
 - Treat the main path as the story: about six phases at most.
 - Put interruptions, waits and exits off the main path; the renderer places them.
 - Give an exit shared by several phases one label, such as “cancel”.
-- An outgoing edge removes the final border. Check the
-  [retry and handoff rules](../../references/authoring-defaults.md#lifecycle)
-  before reopening a failed attempt.
+- If the same attempt resumes, draw a transition back to an active state.
+  A “retry” card alone leaves the failure terminal.
+- If retry creates a new attempt ID, give the old attempt’s `failed` state no
+  outgoing transitions. Even `failed` → `queued` removes its final border.
+  Branch before `failed` to a separate terminal handoff outcome, or use a
+  Workflow with separate attempt lanes to show both attempts in full.
 - Use `success` for completion, `failure` for failure exits, `waiting` for
   pauses, and `decision` for quality gates.

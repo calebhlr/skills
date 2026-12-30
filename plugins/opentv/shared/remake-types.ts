@@ -50,7 +50,6 @@ export interface RemakeCapabilities {
   defaultVideoConcurrency: number;
   ttsAvailable: boolean;
   textRewriteAvailable: boolean;
-  imageProviderId?: string;
   imageModel: string;
   videoModel: string;
   audioModel: string;
@@ -149,8 +148,6 @@ export interface AdaptedCharacterSpec {
   voiceStyle: string;
   libraryItemId?: string;
   photoUrl?: string;
-  portraitProviderId?: string;
-  portraitModel?: string;
 }
 
 export interface AdaptedSceneSpec {
@@ -186,10 +183,6 @@ export interface AdaptedShotSpec {
 
 export interface AdaptDraft {
   videoModelMode?: 'auto' | 'fixed';
-  imageProviderId?: string;
-  imageModel?: string;
-  imageChoiceUpdatedAt?: number;
-  imageChoicePendingSync?: boolean;
   analysisId: string;
   runId?: string;
   revision?: number;
@@ -219,9 +212,7 @@ export interface AdaptWorkflowResult {
   autoRetake?: boolean;
   directVideo?: boolean;
   runId?: string;
-  imageProviderId?: string;
   imageModel?: string;
-  imageChoiceUpdatedAt?: number;
   videoModel?: string;
   audioModel?: string;
   audioSyncMode?: 'native' | 'tts';
@@ -284,8 +275,3 @@ export interface AdaptSessionDetail {
 export interface AdaptLookupResult {
   match: AdaptSessionSummary | null;
 }
-
-export type AdaptProductionConfig = import('./types.ts').AdaptProductionSettings & {
-  imageProviderId?: string;
-  imageChoiceUpdatedAt?: number;
-};

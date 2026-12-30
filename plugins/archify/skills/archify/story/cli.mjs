@@ -2,19 +2,12 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cliConsole, cliCwd, cliEnv, setCliExitCode } from '../bin/cli/runtime.mjs';
 import { ChromeVisualBrowser, findChrome } from '../bin/visual-check.mjs';
 import { withoutCardMessage, withoutCardRepairs } from '../renderers/shared/diagnostics.mjs';
 import { resolveOutputPath } from '../renderers/shared/output-path.mjs';
 import { createOwnedTempDirectory } from '../renderers/shared/owned-temp-directory.mjs';
-import {
-  EXPORT_TYPES as NATIVE_EXPORT_TYPES,
-  SvgExportError,
-  exportOutputPaths as resolveExportOutputPaths,
-  renderDiagramHtml,
-  themesFor as resolveThemesFor,
-} from '../renderers/shared/svg-export.mjs';
 import { validateSchema } from '../renderers/shared/validator.mjs';
 
 import { prepareStageSvg } from './component-stage.mjs';
@@ -33,16 +26,17 @@ import { compileBrief, MAX_BRIEF_EXCERPT_LINES } from './story-plan.mjs';
 import { buildStoryPptx } from './story-pptx.mjs';
 import { buildStoryStageHtml } from './story-stage-html.mjs';
 import { compileStorySvg, createCompiledStoryTheme } from './story-svg.mjs';
-import { BAKE_PRESETS, authoredPreset, bakeSvg, extractCanonicalSvg, loadViewerStyles } from './svg-bake.mjs';
+import { BAKE_PRESETS, BAKE_THEMES, authoredPreset, bakeSvg, extractCanonicalSvg, loadViewerStyles } from './svg-bake.mjs';
 import { buildStory, draftStory, readStoryView, scanStory } from './tool.mjs';
 
-const EXPORT_TYPES = new Set(NATIVE_EXPORT_TYPES);
+const skillRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const EXPORT_TYPES = new Set(['architecture', 'workflow', 'sequence', 'dataflow', 'lifecycle', 'erd', 'tree', 'class', 'timeline', 'waterfall']);
 const LEGACY_ACTIONS = new Set(['scan', 'draft', 'attach']);
 const CHOREO_ACTIONS = new Set(['validate', 'svg', 'stage', 'video', 'pptx']);
 const PPTX_USAGE = 'archify story pptx <story.json|choreography.json> <output.pptx> [--theme light|dark] [--preset name] [--repo-root path] [--json]\n'
   + '  archify story pptx <native.html> <brief.json|plan.json> <output.pptx> [options]\n'
   + 'A standalone Story needs diagram facts in the JSON or the .source.json file from story draft.';
-const VALUE_FLAGS = new Set(['--repo-root', '--base-dir', '--theme', '--preset', '--quality', '--format', '--fps', '--start', '--seconds']);
+const VALUE_FLAGS = new Set(['--repo-root', '--theme', '--preset', '--quality', '--format', '--fps', '--start', '--seconds']);
 
 function runGit(repoRoot, args) {
   return spawnSync('git', ['--no-replace-objects', '-C', repoRoot, ...args], {
@@ -79,21 +73,23 @@ function readJsonFile(filePath, subject = {}) {
 }
 
 function themesFor(selection = 'both') {
-  try {
-    return resolveThemesFor(selection);
-  } catch (error) {
-    if (error instanceof SvgExportError) {
-      failChoreography('cli/unsupported-option', 'arguments', error.message.endsWith('.') ? error.message : `${error.message}.`, {
-        subject: { option: '--theme', value: selection },
-        supportedFixes: ['pass --theme both|light|dark'],
-      });
-    }
-    throw error;
+  if (!['both', 'light', 'dark'].includes(selection)) {
+    failChoreography('cli/unsupported-option', 'arguments', `Unknown theme "${selection}". Expected one of: both, light, dark.`, {
+      subject: { option: '--theme', value: selection },
+      supportedFixes: ['pass --theme both|light|dark'],
+    });
   }
+  return selection === 'both' ? [...BAKE_THEMES] : [selection];
 }
 
 function exportOutputPaths(output, themes) {
-  return resolveExportOutputPaths(path.resolve(cliCwd(), output), themes);
+  const resolved = path.resolve(cliCwd(), output);
+  const hasSvgExt = path.extname(resolved).toLowerCase() === '.svg';
+  const stem = hasSvgExt ? resolved.slice(0, -4) : resolved;
+  if (themes.length === 1) {
+    return { [themes[0]]: hasSvgExt ? resolved : `${resolved}.svg` };
+  }
+  return Object.fromEntries(themes.map((theme) => [theme, `${stem}-${theme}.svg`]));
 }
 
 function renderDiagramToHtml({ type, input, out, env = {} }) {
@@ -103,20 +99,34 @@ function renderDiagramToHtml({ type, input, out, env = {} }) {
       supportedFixes: [`use one of: ${[...EXPORT_TYPES].join(', ')}`],
     });
   }
-  try {
-    return renderDiagramHtml({ type, input, out, env, cwd: cliCwd(), baseEnv: cliEnv() });
-  } catch (error) {
-    if (error instanceof SvgExportError) {
-      const err = new StoryChoreographyError(error.message, {
-        code: error.code,
-        stage: error.stage,
-        diagnostics: error.diagnostics,
-      });
-      if (error.diagnostics.length) err.archifyDiagnostics = error.diagnostics;
-      throw err;
-    }
-    throw error;
+  const renderer = path.join(skillRoot, 'renderers', type, `render-${type}.mjs`);
+  const result = spawnSync(process.execPath, [renderer, input, out], {
+    cwd: cliCwd(),
+    encoding: 'utf8',
+    stdio: 'pipe',
+    maxBuffer: 64 * 1024 * 1024,
+    env: { ...cliEnv(), ARCHIFY_DIAGNOSTIC_FORMAT: 'json', ...env },
+  });
+  if (result.error || result.status !== 0) {
+    let diagnostics = [];
+    let message = 'Renderer failed before emitting a structured diagnostic.';
+    try {
+      const payload = JSON.parse((result.stderr || '').trim());
+      if (payload?.ok === false && Array.isArray(payload.diagnostics) && payload.diagnostics.length) {
+        diagnostics = payload.diagnostics;
+        message = payload.error || payload.diagnostics[0].message;
+      }
+    } catch {}
+    if (result.error) message = `Renderer process could not start: ${result.error.message}`;
+    const err = new StoryChoreographyError(message, {
+      code: diagnostics[0]?.code || 'internal/renderer-process',
+      stage: diagnostics.some((entry) => String(entry.code || '').startsWith('input/')) ? 'input' : 'render',
+      diagnostics,
+    });
+    if (diagnostics.length) err.archifyDiagnostics = diagnostics;
+    throw err;
   }
+  return fs.readFileSync(out, 'utf8');
 }
 
 function makeSourceLoader({ baseDir, repoRoot, viewDiagrams, inputPaths, htmlFacts = null, requireDetailSource = false }) {
@@ -206,7 +216,7 @@ function takeFlagValue(name, args, index) {
 
 function parseChoreographyArgs(args, action) {
   const options = {
-    json: false, still: false, repoRoot: undefined, baseDir: undefined, theme: undefined, preset: undefined, quality: undefined,
+    json: false, still: false, repoRoot: undefined, theme: undefined, preset: undefined, quality: undefined,
     format: undefined, fps: undefined, start: undefined, seconds: undefined, positional: [],
   };
   for (let i = 0; i < args.length; i += 1) {
@@ -219,11 +229,6 @@ function parseChoreographyArgs(args, action) {
     if (arg === '--repo-root') {
       if (options.repoRoot) throw new Error('--repo-root may only be specified once.');
       options.repoRoot = path.resolve(cliCwd(), takeFlagValue('--repo-root', args, i));
-      i += 1; continue;
-    }
-    if (arg === '--base-dir') {
-      if (options.baseDir) throw new Error('--base-dir may only be specified once.');
-      options.baseDir = path.resolve(cliCwd(), takeFlagValue('--base-dir', args, i));
       i += 1; continue;
     }
     if (arg === '--theme') { options.theme = takeFlagValue('--theme', args, i); i += 1; continue; }
@@ -252,16 +257,14 @@ function parseChoreographyArgs(args, action) {
 
 function bakeSingleHtmlBundleView({ singleHtml, presetOverride, rawPreset, themeList, styles, switchable }) {
   const { canonical } = singleHtml;
-  const feedbackLinks = singleHtml.facts.meta?.feedback_links !== false;
   const resolvedPreset = presetOverride || rawPreset || authoredPreset(canonical) || 'classic';
-  const byTheme = new Map(themeList.map((theme) => [theme, bakeSvg(canonical, { theme, preset: resolvedPreset, styles, switchable, feedbackLinks })]));
+  const byTheme = new Map(themeList.map((theme) => [theme, bakeSvg(canonical, { theme, preset: resolvedPreset, styles, switchable })]));
   return {
     bakedViews: new Map([['main', byTheme]]),
     viewTypes: new Map([['main', singleHtml.diagramType]]),
     viewDiagrams: new Map(),
     inputPaths: [singleHtml.htmlPath, singleHtml.briefPath],
     resolvedPreset,
-    feedbackLinks,
   };
 }
 
@@ -334,7 +337,7 @@ function loadCanonicalViewSvg(view, { baseDir, tempDir, env, inputPaths, viewDia
     if (facts.repository) viewDiagrams.set(view.id, { meta: { repository: {
       ...facts.repository, base_revision: facts.repository.baseRevision,
     } } });
-    return { canonical, feedbackLinks: facts.meta?.feedback_links !== false };
+    return canonical;
   }
 
   const { diagramObj, diagramInputPath } = resolveViewDiagramSource(view, { baseDir, tempDir, inputPaths });
@@ -347,7 +350,7 @@ function loadCanonicalViewSvg(view, { baseDir, tempDir, env, inputPaths, viewDia
       out: path.join(tempDir, `${view.id}.html`),
       env,
     });
-    return { canonical: extractCanonicalSvg(htmlText), feedbackLinks: diagramObj.meta?.feedback_links !== false };
+    return extractCanonicalSvg(htmlText);
   } catch (error) {
     if (!error.archifyDiagnostics?.length) throw error;
     const input = view.diagram ? specPath : diagramInputPath;
@@ -364,7 +367,6 @@ async function bakeDeclaredChoreographyViews({ rawSpec, baseDir, specPath, prese
   const viewDiagrams = new Map();
   const inputPaths = [];
   let resolvedPreset;
-  let feedbackLinks = true;
   const temp = createOwnedTempDirectory('archify-story-choreo-');
   try {
     for (const [viewIndex, view] of rawSpec.views.entries()) {
@@ -375,20 +377,17 @@ async function bakeDeclaredChoreographyViews({ rawSpec, baseDir, specPath, prese
         });
       }
       viewTypes.set(view.id, view.type);
-      const { canonical, feedbackLinks: viewFeedbackLinks } = loadCanonicalViewSvg(view, {
-        baseDir, tempDir: temp.path, env, inputPaths, viewDiagrams, specPath, viewIndex,
-      });
-      feedbackLinks &&= viewFeedbackLinks;
+      const canonical = loadCanonicalViewSvg(view, { baseDir, tempDir: temp.path, env, inputPaths, viewDiagrams, specPath, viewIndex });
       const effectivePreset = presetOverride || view.preset || rawSpec.preset || authoredPreset(canonical) || 'classic';
       resolvedPreset ??= effectivePreset;
       const preset = switchable ? resolvedPreset : effectivePreset;
-      const byTheme = new Map(themeList.map((theme) => [theme, bakeSvg(canonical, { theme, preset, styles, switchable, feedbackLinks: viewFeedbackLinks })]));
+      const byTheme = new Map(themeList.map((theme) => [theme, bakeSvg(canonical, { theme, preset, styles, switchable })]));
       bakedViews.set(view.id, byTheme);
     }
   } finally {
     await temp.cleanup();
   }
-  return { bakedViews, viewTypes, viewDiagrams, inputPaths, resolvedPreset, feedbackLinks };
+  return { bakedViews, viewTypes, viewDiagrams, inputPaths, resolvedPreset };
 }
 
 async function prepareChoreographyBundle({
@@ -439,18 +438,17 @@ async function prepareChoreographyBundle({
     styles,
     inputPaths: baked.inputPaths,
     resolvedPreset: baked.resolvedPreset,
-    feedbackLinks: baked.feedbackLinks,
   };
 }
 
-function buildInputSpec(positional, action, repoRoot, baseDirOverride) {
+function buildInputSpec(positional, action, repoRoot) {
   if (positional.length === (action === 'validate' ? 2 : 3)) {
     const specPath = path.resolve(cliCwd(), positional[1]);
     const rawSpec = readJsonFile(specPath);
     return {
       mode: 'choreography',
       specPath,
-      baseDir: baseDirOverride || path.dirname(specPath),
+      baseDir: path.dirname(specPath),
       rawSpec,
       inputPaths: [specPath],
       singleHtml: null,
@@ -482,7 +480,7 @@ function buildInputSpec(positional, action, repoRoot, baseDirOverride) {
     return {
       mode: 'bridge',
       specPath: briefPath,
-      baseDir: baseDirOverride || path.dirname(briefPath),
+      baseDir: path.dirname(briefPath),
       rawSpec,
       inputPaths: [htmlPath, briefPath],
       singleHtml: { htmlPath, briefPath, canonical, facts, diagramType, repoRoot },
@@ -737,7 +735,6 @@ async function runStorySvgCommand(spec, opts) {
         theme,
         preset: bundle.resolvedPreset,
         styles: bundle.styles,
-        feedbackLinks: bundle.feedbackLinks,
       });
       const animated = compiledTheme.renderAnimatedSvg();
       meta = compiledTheme.meta;
@@ -785,7 +782,7 @@ function compileStoryStage(bundle, defaultTheme) {
   const stageSvg = compileStorySvg({
     plan: bundle.plan, bakedViews: bundle.bakedViews, viewTypes: bundle.viewTypes,
     theme: defaultTheme, preset: bundle.resolvedPreset, styles: bundle.styles,
-    reducedMotionFallback: false, switchable: true, feedbackLinks: bundle.feedbackLinks,
+    reducedMotionFallback: false, switchable: true,
   }).svg;
   return buildStoryStageHtml({
     plan: bundle.plan, stageSvg, defaultTheme, preset: bundle.resolvedPreset, styles: bundle.styles,
@@ -838,15 +835,15 @@ function preparePptxStory(spec, opts) {
     view: { id: 'main', type: singleHtml.diagramType }, rawSvg: singleHtml.canonical,
   }) : facts;
   const resolvedPreset = opts.preset || rawSpec.preset || (singleHtml && authoredPreset(singleHtml.canonical)) || 'classic';
-  return { plan, parts: { main }, resolvedPreset, inputPaths, feedbackLinks: facts.meta?.feedback_links !== false };
+  return { plan, parts: { main }, resolvedPreset, inputPaths };
 }
 
 async function runStoryPptxCommand(spec, opts, theme) {
   const bundle = spec.singleHtml || spec.rawSpec?.version || spec.rawSpec?.plan
     ? preparePptxStory(spec, opts)
     : await prepareStageBundle(spec, opts, theme, true);
-  const { plan, parts, resolvedPreset: preset, styles, feedbackLinks } = bundle;
-  const content = buildStoryPptx({ plan, parts, theme, preset, styles, feedbackLinks });
+  const { plan, parts, resolvedPreset: preset, styles } = bundle;
+  const content = buildStoryPptx({ plan, parts, theme, preset, styles });
   const output = writeValidatedStoryFile({
     requestedOutput: opts.positional.at(-1), requiredExtension: '.pptx',
     inputPaths: [...new Set([...spec.inputPaths, ...bundle.inputPaths])], content,
@@ -969,7 +966,7 @@ export async function commandStory(args) {
     [action] = opts.positional;
     inputForError = opts.positional[1] && path.resolve(cliCwd(), opts.positional[1]);
     briefForError = opts.positional.length >= 4 ? path.resolve(cliCwd(), opts.positional[2]) : undefined;
-    const spec = buildInputSpec(opts.positional, action, opts.repoRoot, opts.baseDir);
+    const spec = buildInputSpec(opts.positional, action, opts.repoRoot);
 
     if (action === 'validate') return await runStoryValidateCommand(spec, opts);
     if (action === 'svg') return await runStorySvgCommand(spec, opts);

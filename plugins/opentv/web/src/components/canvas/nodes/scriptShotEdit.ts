@@ -1,8 +1,15 @@
 import { MAX_SHOT_SEC as MAX_ADAPTED_SHOT_SEC } from '../../../../../shared/adapt-timing.ts';
-import { dialogueText, editedLines, shotDialogue, shotScene, storyboardText } from '../../../../../shared/scene-dialogue.ts';
+import { dialogueText, editedLines } from '../../../../../shared/scene-dialogue.ts';
 import type { ScriptShot } from '../../../../../shared/types.ts';
 
-export { shotDialogue, shotScene };
+export function shotScene(shot: { scene?: string; visualPrompt: string }) {
+  // Older shots may omit the field. An empty string is an explicitly cleared scene.
+  return shot.scene ?? shot.visualPrompt;
+}
+
+export function shotDialogue(shot: ScriptShot) {
+  return shot.lines?.length ? dialogueText(shot.lines) : shot.dialogue ?? '';
+}
 
 const manualDuration = { min: 2, max: 12 };
 
@@ -62,5 +69,9 @@ export function scriptShotPatch(shots: ScriptShot[], editor: ShotEditor, next: S
 }
 
 export function manualScript(shots: ScriptShot[]) {
-  return { mode: 'manual', scriptShots: shots, outputText: storyboardText(shots) };
+  const outputText = shots.map(shot => [
+    '#' + shot.index + ' ' + shot.title + ' (' + shot.durationSec + 's)',
+    shot.camera?.trim(), shotScene(shot).trim(), shotDialogue(shot).trim(),
+  ].filter(Boolean).join(' · ')).join('\n');
+  return { mode: 'manual', scriptShots: shots, outputText };
 }
