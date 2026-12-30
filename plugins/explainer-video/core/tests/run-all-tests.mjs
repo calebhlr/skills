@@ -573,11 +573,20 @@ async function testDocsAndReadmes(styles) {
       content.indexOf('id="sponsor-renoise"') < content.indexOf('id="sponsor-openspeaker"'),
       `${readmeName} must place OpenSpeaker #2 right below Renoise #1`
     );
-    assert.equal(
-      (content.match(/https:\/\/renoise\.ai\/\?utm_medium=github&amp;utm_source=explainer-video-chen-202612/g) || []).length,
-      2,
-      `${readmeName} must link both Renoise logo and CTA to full explainer-video UTM URL`
+    const renoiseUrl = readmeName === "README.md"
+      ? "https://renoise.ai/mcp?utm_medium=github&amp;utm_source=explainer-video-chen-202612"
+      : "https://renoise.ai/?utm_medium=github&amp;utm_source=explainer-video-chen-202612";
+    const renoiseRow = content.split('id="sponsor-renoise"')[1].split("</tr>")[0];
+    assert.equal(content.split(renoiseUrl).length - 1, 2, `${readmeName} must have exactly two Renoise tracking URLs`);
+    assert.deepEqual(
+      Array.from(renoiseRow.matchAll(/href="([^"]+)"/g), (match) => match[1]),
+      [renoiseUrl, renoiseUrl],
+      `${readmeName} must link the Renoise logo and CTA to the correct campaign`
     );
+    if (readmeName === "README.md") {
+      assert.ok(renoiseRow.includes(`<a href="${renoiseUrl}"><img `) && renoiseRow.includes("<br><strong>Renoise</strong></a>"), "Linked Renoise logo and name");
+      assert.ok(renoiseRow.includes("20 free credits") && renoiseRow.includes(`<a href="${renoiseUrl}"><strong>Connect Renoise MCP →</strong></a>`), "Renoise MCP offer and linked CTA");
+    }
     assert.equal(
       (content.match(/https:\/\/openspeaker\.ai\/\?r=403259&amp;s=explainer/g) || []).length,
       2,

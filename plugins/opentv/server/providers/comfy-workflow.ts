@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { NodeValidationError } from '../../shared/node-validation.ts';
+import { NodeValidationError, validationMessage } from '../../shared/node-validation.ts';
 
 type ComfyNode = { class_type: string; inputs: Record<string, unknown> };
 type Graph = Record<string, ComfyNode>;
@@ -51,11 +51,62 @@ function bind(value: unknown, vars: Record<string, string | number>): unknown {
   return value.replace(placeholder, (token, name) => Object.hasOwn(vars, name) ? String(vars[name]) : token);
 }
 
-export async function prepareComfyVideoWorkflow(spec: string | undefined, numbers: Record<string, number>) {
-  if (!spec) return;
+function requireImageInputs(graph: Graph, setting: string, referenceCount: number) {
+  const imageSlots = new Set<string>();
+  for (const { inputs } of Object.values(graph)) {
+    // LoadImage uses "image". Custom nodes can take a ref or a list of refs directly.
+    for (const [key, value] of Object.entries(inputs)) {
+      if (!/^(?:images?|refs?|references?|ref(?:erence)?_images?)(?:_?\d+)?$/i.test(key)) continue;
+      // Inspect ComfyUI literals without changing the wrapper or annotation used by bind().
+      const literal = isRecord(value) ? value.__value__ : value;
+      const items = Array.isArray(literal) ? literal : [literal];
+      // ComfyUI links are [nodeId, outputIndex], not lists of uploaded files.
+      if (items.every(item => typeof item === 'string')) {
+        for (const item of items) {
+          imageSlots.add(item.endsWith('[input]') ? item.slice(0, -'[input]'.length).trimEnd() : item);
+        }
+      }
+    }
+  }
+  for (let i = 1; i <= referenceCount; i++) {
+    const slot = '{{REF_IMAGE_' + i + '}}';
+    if (!imageSlots.has(slot)) {
+      throw new NodeValidationError(`${setting} needs ${slot} in an image input. Number slots from {{REF_IMAGE_1}} without gaps.`);
+    }
+  }
+}
+
+export async function prepareComfyVideoWorkflow(
+  spec: string | undefined, referenceCount: number,
+  // Preflight only needs to parse the graph. Dispatch supplies the actual numeric inputs.
+  numbers: Record<string, number> = { WIDTH: 1, HEIGHT: 1, FRAMES: 1, FPS: 1, SEED: 0 },
+) {
+  if (!spec) {
+    if (referenceCount > 1) {
+      throw new NodeValidationError(validationMessage('video_ref_single_image', 'en-US'), 'video_ref_single_image');
+    }
+    return;
+  }
   const graph = await readGraph(spec, 'OPENTV_LOCAL_H3_WORKFLOW', numbers);
+  // A shared graph may have an unused reference branch in frame or text mode.
+  if (referenceCount > 0) {
+    const names = new Set<string>();
+    for (const node of Object.values(graph)) collectInputs(node.inputs, names);
+    const slots = [...names].filter(name => name.startsWith('REF_IMAGE_'));
+    const hasGap = slots.some((_, i) => !names.has('REF_IMAGE_' + (i + 1)));
+    if (slots.length !== referenceCount || hasGap) {
+      // One image request can return multiple files. A planned shortfall can still resolve at dispatch.
+      const code = hasGap || referenceCount > slots.length ? 'video_ref_slot_limit' : 'video_ref_unfilled_slots';
+      throw new NodeValidationError(validationMessage(code, 'en-US'), code);
+    }
+    requireImageInputs(graph, 'OPENTV_LOCAL_H3_WORKFLOW', referenceCount);
+  }
   // Keep the checked graph in memory until the server assigns the upload names.
-  return (vars: Record<string, string>) => bind(graph, vars) as Graph;
+  return (vars: Record<string, string>, references: string[]) => {
+    const inputs: Record<string, string> = { ...vars, REF_IMAGE_1: '' };
+    for (const [i, name] of references.entries()) inputs['REF_IMAGE_' + (i + 1)] = name;
+    return bind(graph, inputs) as Graph;
+  };
 }
 
 export async function prepareComfyImageWorkflow(
@@ -75,6 +126,7 @@ export async function prepareComfyImageWorkflow(
     if (referenceCount && (!slots.length || hasGap)) {
       throw new NodeValidationError(`${setting} needs image slots numbered from {{REF_IMAGE_1}} without gaps.`);
     }
+    if (referenceCount) requireImageInputs(graph, setting, slots.length);
     // Only a valid edit graph may fall back when the optional character images do not fit.
     if (optionalCount && slots.length !== referenceCount) {
       referenceCount = directCount;

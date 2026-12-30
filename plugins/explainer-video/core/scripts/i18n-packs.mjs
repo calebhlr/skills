@@ -864,6 +864,7 @@ for (const [loc, over] of Object.entries(EXTRA_README_LOCALES)) {
   README_PACKS[loc] = { ...README_PACKS.en, ...over };
 }
 
+const RENOISE_MCP_URL_HTML = "https://renoise.ai/mcp?utm_medium=github&amp;utm_source=explainer-video-chen-202612";
 const RENOISE_EXPLAINER_URL_HTML = "https://renoise.ai/?utm_medium=github&amp;utm_source=explainer-video-chen-202612";
 const OPENSPEAKER_EXPLAINER_URL_HTML = "https://openspeaker.ai/?r=403259&amp;s=explainer";
 
@@ -871,7 +872,8 @@ const SPONSOR_PACKS = {
   en: {
     sponsorHeading: "Sponsors",
     sponsorSupportCta: "Support this project ↗",
-    sponsorRenoiseHtml: `<p>Realistic footage, AI presenters or product ads? Drop in a reference or idea: top AI video models, one subscription, consistent characters.</p><p>Cutting Room auto-edits captions and sound in minutes on Web, mobile, or Claude Code / Codex via MCP — with 1080p video from $0.033/s.</p><p>🔥 <strong>Advanced annual 79% off for a limited time — under $1.40/day, unlimited popular models for new members.</strong> <a href="${RENOISE_EXPLAINER_URL_HTML}">Unlock Unlimited + 79% Off&nbsp;→</a></p>`,
+    sponsorRenoiseUrlHtml: RENOISE_MCP_URL_HTML,
+    sponsorRenoiseHtml: `<p>Make AI videos without leaving Claude Code or Codex. Connect Renoise MCP, describe your idea, and get footage, voiceover and music from top AI models.</p><p>Storyboarding and model selection are built in, no API key needed. Paid plans can also cut clips and add captions and music right from your agent.</p><p>🎁 Connect for the first time and get 20 free credits. <a href="${RENOISE_MCP_URL_HTML}"><strong>Connect Renoise MCP →</strong></a></p>`,
     sponsorOpenSpeakerHtml: `<p>OpenSpeaker is an affordable multi-provider AI voiceover &amp; audio API built for creators and AI agents — access ElevenLabs, MiniMax, Fish Audio, Vbee, and Edge voices through one unified API or MCP server (Claude Code / Codex / Cursor), with built-in SRT transcript alignment.</p><p>Pay as you go with no monthly subscription required — <strong>starting at $5 for 1,000,000 credits</strong>. <a href="${OPENSPEAKER_EXPLAINER_URL_HTML}">Get Started with OpenSpeaker&nbsp;→</a></p>`,
   },
   "zh-CN": {
@@ -925,5 +927,5 @@ const SPONSOR_PACKS = {
 };
 
 for (const [loc, sp] of Object.entries(SPONSOR_PACKS)) {
-  if (README_PACKS[loc]) Object.assign(README_PACKS[loc], sp);
+  if (README_PACKS[loc]) Object.assign(README_PACKS[loc], { sponsorRenoiseUrlHtml: RENOISE_EXPLAINER_URL_HTML, ...sp });
 }

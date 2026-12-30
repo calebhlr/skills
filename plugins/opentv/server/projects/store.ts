@@ -1,3 +1,5 @@
+import { canvasSaves } from './canvas-saves.ts';
+import { normalizeGroups } from '../../shared/canvas-groups.ts';
 import { withFileLock } from './project-file-lock.ts';
 import { LibraryWriter } from './library-lock.ts';
 import { readIssueCode, readRegistry } from './listing.ts';
@@ -21,9 +23,11 @@ import path from 'node:path';
 import { requireProjectsLocation } from './location.ts';
 import { inLibrary, projectFiles } from './project-files.ts';
 import type { ProjectAccess } from './source-access.ts';
+import { isCanonicalProjectId, ProjectNotFoundError, sanitizeId } from './project-id.ts';
+export { isCanonicalProjectId, sanitizeId };
 export { writeJsonAtomic } from './project-files.ts';
 import { buildAssetUrl, isExternalAssetUrl, isSubtitlePath } from '../../shared/asset-urls.ts';
-import { canvasPortMode } from '../../shared/canvas-ports.ts';
+import { canvasPortMode, withStoryIdea } from '../../shared/canvas-ports.ts';
 import { OFFICIAL_MATERIAL_PRESETS } from '../../shared/material-presets.ts';
 import { lipsyncConflictIssue, NodeValidationError } from '../../shared/node-validation.ts';
 import type {
@@ -31,7 +35,6 @@ import type {
   AssetCategory,
   AssetItem,
   AssetKind,
-  AssetRole,
   AssetRecoveryStatus,
   CanvasDocument,
   CanvasEdge,
@@ -46,11 +49,12 @@ import type {
   ProjectAdaptationMeta,
   ProjectMetadata,
 } from '../../shared/types.ts';
+import { publishOrDeferCover, type SaveAssetBufferOptions } from './asset-save.ts';
 import { removeAssetThumbnails } from '../media/thumbnails.ts';
 import { extractVideoPosterFrame } from '../media/ffmpeg.ts';
 import { probeImageBufferDimensions, probeImageFileDimensions } from '../media/image-dimensions.ts';
 import { takeKey, takeUsage } from './analytics.ts';
-import { storedAssetIndex, storedCanvas } from './asset-paths.ts';
+import { imageProvenance, storedAssetIndex, storedCanvas } from './asset-paths.ts';
 import { assetIndexDocument, PROJECT_SCHEMA_VERSION, ProjectSchemaError, readProjectFile } from './schema.ts';
 
 export { buildAssetUrl };
@@ -232,23 +236,14 @@ export async function readJsonFile<T>(filePath: string): Promise<T> {
   return JSON.parse(raw) as T;
 }
 
-export function sanitizeId(raw: string): string {
-  const cleaned = raw.trim().replace(/[^a-zA-Z0-9_-]/g, '-');
-  if (!cleaned || cleaned.includes('..')) {
-    throw new Error(`Invalid identifier: ${raw}`);
-  }
-  return cleaned;
-}
-
-// Check untrusted IDs before authorization. resolveProjectRoot normalizes aliases with sanitizeId.
-export function isCanonicalProjectId(id: unknown): id is string {
-  return typeof id === 'string' && !!id.trim() && sanitizeId(id) === id;
-}
-
 export function sanitizeFilename(raw: string): string {
   const base = path.basename(raw.trim()).replace(/[\x00-\x1f/\\:]/g, '-').replace(/(?<![. ])[. ]+$/, '');
   return base || `asset-${Date.now()}`;
 }
+
+type CanvasPatch = Partial<Pick<CanvasDocument, 'name' | 'nodes' | 'edges' | 'groups' | 'viewport' | 'consistencyLock'>>;
+// Save entity links with the canvas metadata, or alone when all sheets were reused (null patch).
+type CanvasMutation<T> = { patch: CanvasPatch | null; meta: T; entities?: ProjectMetadata['entities'] };
 
 export interface CreateProjectInput {
   id?: string;
@@ -262,6 +257,7 @@ export interface CreateProjectInput {
   initialCanvasName?: string;
   initialNodes?: CanvasNode[];
   initialEdges?: CanvasEdge[];
+  initialGroups?: CanvasDocument['groups'];
 }
 
 function hasDimensions({ width, height }: { width?: number; height?: number }) {
@@ -269,77 +265,10 @@ function hasDimensions({ width, height }: { width?: number; height?: number }) {
     typeof height === 'number' && Number.isFinite(height) && height > 0;
 }
 
-export interface SaveAssetBufferOptions {
-  imageOrigin?: AssetItem['imageOrigin'];
-  signal?: AbortSignal;
-  buffer: Buffer;
-  filename: string;
-  kind?: AssetKind;
-  category?: AssetCategory;
-  role?: AssetRole;
-  mimeType?: string;
-  canvasId?: string;
-  nodeId?: string;
-  model?: string;
-  prompt?: string;
-  source?: 'generated' | 'uploaded' | 'local';
-  width?: number;
-  height?: number;
-  durationSec?: number;
-}
+export type { SaveAssetBufferOptions } from './asset-save.ts';
 
-export const CANVAS_REVISION_PATTERN = /^[a-f0-9]{64}$/;
-
-function canonicalizeValue(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(canonicalizeValue);
-  }
-  if (value && typeof value === 'object') {
-    const out: Record<string, unknown> = {};
-    for (const key of Object.keys(value as Record<string, unknown>).sort()) {
-      const v = (value as Record<string, unknown>)[key];
-      if (v !== undefined) {
-        out[key] = canonicalizeValue(v);
-      }
-    }
-    return out;
-  }
-  return value;
-}
-
-export function computeCanvasRevision(
-  canvas: Pick<CanvasDocument, 'id' | 'projectId' | 'name' | 'nodes' | 'edges' | 'consistencyLock'>,
-): string {
-  const payload = canonicalizeValue({
-    id: canvas.id,
-    projectId: canvas.projectId,
-    name: canvas.name,
-    nodes: canvas.nodes,
-    edges: canvas.edges,
-    consistencyLock: canvas.consistencyLock ?? null,
-  });
-  return createHash('sha256').update(JSON.stringify(payload)).digest('hex');
-}
-
-export class CanvasRevisionConflictError extends Error {
-  readonly code = 'CANVAS_REVISION_CONFLICT';
-  readonly expectedRevision: string;
-  readonly currentRevision: string;
-
-  constructor(expectedRevision: string, currentRevision: string) {
-    super(
-      `Canvas revision conflict: expected ${expectedRevision}, but current canvas revision is ${currentRevision}. Re-read the canvas before writing.`,
-    );
-    this.name = 'CanvasRevisionConflictError';
-    this.expectedRevision = expectedRevision;
-    this.currentRevision = currentRevision;
-  }
-}
-
-export interface CanvasWriteOptions {
-  expectedRevision?: string;
-  preserveLipsyncConflicts?: boolean;
-}
+import { CANVAS_REVISION_PATTERN, CanvasRevisionConflictError, computeCanvasRevision, type CanvasWriteOptions } from './canvas-revision.ts';
+export { CANVAS_REVISION_PATTERN, CanvasRevisionConflictError, computeCanvasRevision, type CanvasWriteOptions };
 
 // Hash the same relative references on read, save and optimistic revision checks.
 function attachCanvasRevision(doc: CanvasDocument): CanvasDocument {
@@ -437,10 +366,13 @@ export class ProjectStore {
     this.imageBatches = this.mediaBatches;
     this.settingsLocale = options.settingsLocale;
     this.hosted = options.hosted ?? false;
-    this.library = new LibraryWriter(requireProjectsLocation(env, { projectsRoot }), env.OPENTV_PROJECTS_REVISION);
+    this.library = new LibraryWriter(requireProjectsLocation(env, { projectsRoot }), env.OPENTV_PROJECTS_REVISION, env);
   }
 
   private readonly files = projectFiles(() => this.library.assertCurrent());
+
+  private readonly saves = canvasSaves(this.files.writeJsonAtomic);
+  readonly withPartialCanvasSave = this.saves.withPartialCanvasSave;
 
   private async writeNewCanvas(file: string, canvas: CanvasDocument) {
     await checkNewCanvasPath(file);
@@ -547,7 +479,7 @@ export class ProjectStore {
 
   async resolveProjectRoot(projectId: string): Promise<string> {
     const allowed = this.readAccess.getStore();
-    if (allowed && !allowed(projectId)) throw new Error(`Project not found: ${projectId}`);
+    if (allowed && !allowed(projectId)) throw new ProjectNotFoundError(projectId);
     const id = sanitizeId(projectId);
     this.library.assertCurrent();
     const managedPath = path.join(this.projectsRoot, id);
@@ -559,7 +491,7 @@ export class ProjectStore {
     if (record && existsSync(path.join(record.rootDir, 'project.json'))) {
       return record.rootDir;
     }
-    throw new Error(`Project not found: ${projectId}`);
+    throw new ProjectNotFoundError(projectId);
   }
 
   private metadata = new FileCache<ProjectMetadata>(512);
@@ -651,6 +583,7 @@ export class ProjectStore {
       name: canvasName,
       nodes: input.initialNodes ?? [],
       edges: input.initialEdges ?? [],
+      ...(input.initialGroups && { groups: normalizeGroups(input.initialGroups, input.initialNodes ?? []) }),
       viewport: { x: 0, y: 0, zoom: 1 },
       createdAt: now,
       updatedAt: now,
@@ -692,13 +625,15 @@ export class ProjectStore {
   async updateProject(
     projectId: string,
     patch: Partial<Pick<ProjectMetadata, 'name' | 'description' | 'kind' | 'aspectRatio' | 'activeCanvasId' |
-      'coverAssetPath' | 'entities' | 'tags' | 'sourceTemplateId'>>,
+      'coverAssetPath' | 'entities' | 'tags' | 'sourceTemplateId'>> | ((project: ProjectMetadata) => Pick<ProjectMetadata, 'entities'>),
+    options?: { onlyIfNoCover?: boolean },
   ): Promise<ProjectMetadata> {
     return this.withMetadataWrite(projectId, async () => {
       const project = await this.getProject(projectId);
+      if (options?.onlyIfNoCover && project.coverAssetPath) return project;
       const updated: ProjectMetadata = {
         ...project,
-        ...patch,
+        ...(typeof patch === 'function' ? patch(project) : patch),
         archivedTakeUsage: project.archivedTakeUsage,
         totalCostUsd: project.totalCostUsd,
         videoOrders: project.videoOrders,
@@ -957,6 +892,7 @@ export class ProjectStore {
       name?: string; locale?: string;
       nodes?: CanvasNode[];
       edges?: CanvasEdge[];
+      groups?: CanvasDocument['groups'];
       viewport?: CanvasViewport;
       activate?: boolean;
       agentSource?: { canvasId: string; revision: string };
@@ -988,6 +924,7 @@ export class ProjectStore {
         name,
         nodes: input.nodes ?? [],
         edges: input.edges ?? [],
+        ...(input.groups && { groups: normalizeGroups(input.groups, input.nodes ?? []) }),
         viewport: input.viewport ?? { x: 0, y: 0, zoom: 1 },
         createdAt: now,
         updatedAt: now,
@@ -1022,9 +959,7 @@ export class ProjectStore {
   async updateCanvas(
     projectId: string,
     canvasId: string,
-    patch: Partial<
-      Pick<CanvasDocument, 'name' | 'nodes' | 'edges' | 'viewport' | 'consistencyLock'>
-    >,
+    patch: CanvasPatch,
     options?: CanvasWriteOptions,
   ): Promise<CanvasDocument> {
     return this.withProjectLock(projectId, () =>
@@ -1058,10 +993,9 @@ export class ProjectStore {
   private async updateCanvasUnlocked(
     projectId: string,
     canvasId: string,
-    patch: Partial<
-      Pick<CanvasDocument, 'name' | 'nodes' | 'edges' | 'viewport' | 'consistencyLock'>
-    >,
+    patch: CanvasPatch,
     options?: CanvasWriteOptions,
+    entities?: ProjectMetadata['entities'],
   ): Promise<CanvasDocument> {
     const project = await this.getProject(projectId);
     const ref = project.canvases.find((c) => c.id === canvasId);
@@ -1081,9 +1015,21 @@ export class ProjectStore {
 
     const now = new Date().toISOString();
 
+    const input = patch.groups === undefined ? existing.groups : patch.groups;
+    if (patch.nodes && patch.groups === undefined && existing.groups?.length) {
+      const groupIds = new Set(existing.groups.map(g => g.id));
+      if (patch.nodes.some(n => groupIds.has(n.id))) {
+        throw new ProjectSchemaError('Node ID conflicts with an existing canvas group.');
+      }
+    }
+    const groups = input === undefined ? undefined : normalizeGroups(input, patch.nodes ?? existing.nodes);
+    if (patch.groups !== undefined && (!Array.isArray(patch.groups) || patch.groups.length !== groups?.length)) {
+      throw new ProjectSchemaError('Invalid canvas groups. Use an empty array to clear groups.');
+    }
     const updated: CanvasDocument = attachCanvasRevision({
       ...existing,
       ...patch,
+      ...(groups !== undefined && { groups }),
       schemaVersion: PROJECT_SCHEMA_VERSION,
       id: existing.id,
       projectId: project.id,
@@ -1091,25 +1037,10 @@ export class ProjectStore {
     });
     if (patch.edges && !options?.preserveLipsyncConflicts) validateNewLipsyncConnections(updated, existing.edges);
 
-    const nextCanvases = project.canvases.map((item) =>
-      item.id === canvasId
-        ? {
-            ...item,
-            name: updated.name,
-            nodeCount: updated.nodes.length,
-            updatedAt: now,
-          }
-        : item,
-    );
-
     this.notifyWrite(project.id);
     if (patch.nodes) await this.archiveRemovedTakes(project, existing.nodes, updated.nodes);
-    await this.files.writeJsonAtomic(absPath, updated);
-    await this.files.writeJsonAtomic(path.join(project.rootDir, 'project.json'), {
-      ...project,
-      canvases: nextCanvases,
-      updatedAt: now,
-    });
+    if (entities) project.entities = entities;
+    await this.saves.save(project, absPath, updated, () => options?.onCanvasCommit?.(updated));
 
     return updated;
   }
@@ -1117,15 +1048,9 @@ export class ProjectStore {
   async mutateCanvas<T>(
     projectId: string,
     canvasId: string | undefined,
-    mutator: (canvas: CanvasDocument) => Promise<{
-      patch: Partial<Pick<CanvasDocument, 'name' | 'nodes' | 'edges' | 'viewport' | 'consistencyLock'>>;
-      meta: T;
-    }> | {
-      patch: Partial<Pick<CanvasDocument, 'name' | 'nodes' | 'edges' | 'viewport' | 'consistencyLock'>>;
-      meta: T;
-    },
+    mutator: (canvas: CanvasDocument) => Promise<CanvasMutation<T>> | CanvasMutation<T>,
     options?: CanvasWriteOptions,
-  ): Promise<{ canvas: CanvasDocument; meta: T }> {
+  ): Promise<{ canvas: CanvasDocument; meta: T; project?: ProjectMetadata }> {
     return this.withProjectLock(projectId, async () => {
       const canvas = await this.getCanvas(projectId, canvasId);
       if (options?.expectedRevision !== undefined) {
@@ -1135,17 +1060,21 @@ export class ProjectStore {
         }
       }
       const scope = { id: projectId, active: true, tail: Promise.resolve() };
-      const { patch, meta } = await this.canvasWrites.run(scope, async () => {
+      let project: ProjectMetadata | undefined;
+      const { patch, meta, entities } = await this.canvasWrites.run(scope, async () => {
         try {
-          return await mutator(canvas);
+          const result = await mutator(canvas);
+          if (!result.patch && result.entities) project = await this.updateProject(projectId, { entities: result.entities });
+          return result;
         } finally {
           // Detached callbacks must acquire their own lock after this scope closes.
           scope.active = false;
           await scope.tail;
         }
       });
-      const updated = await this.updateCanvasUnlocked(projectId, canvas.id, patch, options);
-      return { canvas: updated, meta };
+      if (!patch) return { canvas, meta, project };
+      const updated = await this.updateCanvasUnlocked(projectId, canvas.id, patch, options, entities);
+      return entities ? { canvas: updated, meta, project: await this.getProject(projectId) } : { canvas: updated, meta };
     });
   }
 
@@ -1198,6 +1127,7 @@ export class ProjectStore {
       name: newName?.trim() || `${source.name} ${(await this.creationNames(locale)).copy}`,
       nodes: structuredClone(source.nodes),
       edges: structuredClone(source.edges),
+      groups: structuredClone(source.groups),
       viewport: source.viewport ? { ...source.viewport } : undefined,
       activate: true,
       preserveLipsyncConflicts: true,
@@ -1282,7 +1212,7 @@ export class ProjectStore {
         ...(patch.height !== undefined ? { height: patch.height } : {}),
         data: {
           ...existing.data,
-          ...(patch.data ?? {}),
+          ...withStoryIdea(existing.type, existing.data, patch.data ?? {}),
         },
       };
 
@@ -1510,7 +1440,7 @@ export class ProjectStore {
         sizeBytes: file.sizeBytes,
         canvasId: indexed?.canvasId,
         nodeId: indexed?.nodeId,
-        ...(indexed?.imageOrigin && { imageOrigin: indexed.imageOrigin }),
+        ...imageProvenance(indexed),
         model: indexed?.model,
         prompt: indexed?.prompt,
         source: indexed?.source ?? 'local',
@@ -1673,7 +1603,7 @@ export class ProjectStore {
       height: hasExplicitDims ? opts.height : probedDims?.height,
       durationSec: opts.durationSec,
       sizeBytes: opts.buffer.length,
-      ...(opts.imageOrigin && { imageOrigin: opts.imageOrigin }),
+      ...imageProvenance(opts),
       sha256: isPreviewMedia(kind) ? createHash('sha256').update(opts.buffer).digest('hex') : undefined,
       canvasId: opts.canvasId,
       nodeId: opts.nodeId,
@@ -1687,7 +1617,8 @@ export class ProjectStore {
       index[item.relativePath] = item;
     });
 
-    await this.ensureProjectCover(project, kind, relativePath, absPath, opts.signal);
+    const publish = () => this.ensureProjectCover(project, kind, relativePath, absPath, opts.signal);
+    await publishOrDeferCover(opts.deferCover, publish);
 
     return item;
   }
@@ -1705,7 +1636,7 @@ export class ProjectStore {
       const latest = await this.getProject(project.id);
       if (latest.coverAssetPath) return;
       if (kind === 'image') {
-        await this.updateProject(project.id, { coverAssetPath: relativePath });
+        await this.updateProject(project.id, { coverAssetPath: relativePath }, { onlyIfNoCover: true });
         return;
       }
       const rawStem = path.parse(relativePath).name.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48) || 'video';
@@ -1724,7 +1655,7 @@ export class ProjectStore {
   async importAssetFile(
     projectId: string,
     sourceAbsPath: string,
-    opts: Omit<SaveAssetBufferOptions, 'buffer'> & { deferCover?: (publish: () => Promise<void>) => void },
+    opts: Omit<SaveAssetBufferOptions, 'buffer'>,
     opened?: { handle: FileHandle; signal: AbortSignal },
   ): Promise<AssetItem> {
     const project = await this.getProject(projectId);
@@ -1808,8 +1739,7 @@ export class ProjectStore {
     await this.updateAssetIndex(project, index => commitImportedAsset(index, item.relativePath, item, absPath, signal));
 
     const publish = () => this.ensureProjectCover(project, kind, relativePath, absPath, signal);
-    if (opts.deferCover) opts.deferCover(publish);
-    else await publish();
+    await publishOrDeferCover(opts.deferCover, publish);
     return item;
   }
 
@@ -1835,7 +1765,7 @@ export class ProjectStore {
 
     const sha256 = isPreviewMedia(kind) ? await hashFile(absPath) : undefined;
     const item: AssetItem = {
-      ...(kind === 'image' && sha256 && sha256 === meta.sha256 && meta.imageOrigin && { imageOrigin: meta.imageOrigin }),
+      ...(kind === 'image' && sha256 && sha256 === meta.sha256 && imageProvenance(meta)),
       id: meta.id ?? `asset-${randomUUID().slice(0, 8)}`,
       projectId: project.id,
       projectName: project.name,
