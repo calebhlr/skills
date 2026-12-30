@@ -1,4 +1,5 @@
-import { normalizeProjectList, type ProjectListResponse } from '@shared/project-list';
+import type { TemplateInput } from '@shared/canvas-groups';
+import { normalizeProjectList } from '@shared/project-list';
 import type { CreateSessionInput, UpdateAgentSessionPatch } from '@shared/agent-session-utils';
 import type { Locale } from '../i18n/locale';
 import type { StitchOptions } from './stitch-options';
@@ -7,6 +8,7 @@ import type { RunConfirmation, RunReview } from '@shared/run-review';
 import { apiFetch, apiUrl } from './transport';
 import { ApiError, pollJob } from './job-poll';
 export { ApiError, JobCancelledError } from './job-poll';
+import { assetTransforms } from './asset-transforms';
 import { buildAssetUrl } from '@shared/asset-urls';
 import { canUsePersonalSummary } from '@shared/workspace-billing';
 import type { ExpectedVideoSpecs, WorkflowScope } from '@shared/workflow-scope';
@@ -26,7 +28,6 @@ import type {
   AssetRef,
   AssetRecoveryStatus,
   CanvasDocument,
-  CanvasEdge,
   CanvasNode,
   ImportedBlockedNode,
   LocalAgentInfo,
@@ -89,7 +90,7 @@ export interface AgentTurnInput {
   explicitSettings?: AgentExplicitSettings;
 }
 
-type AgentTurnRequest = AgentTurnInput & { locale?: Locale; expectedRevision: string; expectedAccountScope?: string };
+type AgentTurnRequest = AgentTurnInput & { locale?: Locale; expectedRevision: string; expectedAccountScope?: string; requestId?: string };
 
 export interface AgentModel {
   id: string;
@@ -107,11 +108,7 @@ export interface HealthResponse {
 }
 
 export type McpHostConnectionStatus =
-  | 'connected'
-  | 'outdated'
-  | 'not_installed'
-  | 'external_conflict'
-  | 'handoff_ready';
+  | 'connected' | 'outdated' | 'not_installed' | 'external_conflict' | 'handoff_ready';
 
 export interface McpHostStatusSummary {
   host: string;
@@ -144,6 +141,7 @@ export interface McpClientConfig {
   configText: string;
   stdioConfigText?: string;
   httpConfigText?: string;
+  httpEndpoint?: string;
   pathHint?: string;
   setupCommand?: string;
   stdioSetupCommand?: string;
@@ -352,8 +350,8 @@ export const api = {
     return request<HealthResponse>('/health');
   },
 
-  async listProjects() {
-    return normalizeProjectList(await request<ProjectListResponse>('/projects'));
+  async listProjects(includeDraftScope = false) {
+    return normalizeProjectList(await request('/projects', includeDraftScope ? { headers: draftScopeHeaders, cache: 'no-store' } : undefined));
   },
 
   async createProject(input: {
@@ -386,7 +384,7 @@ export const api = {
 
   async updateProject(
     projectId: string,
-    patch: Partial<Pick<ProjectMetadata, 'name' | 'description' | 'aspectRatio' | 'activeCanvasId' | 'tags'>>,
+    patch: Partial<Pick<ProjectMetadata, 'name' | 'description' | 'aspectRatio' | 'activeCanvasId' | 'tags'>> & { characterLockRepair?: import('@shared/entity-references').CharacterLockRepair },
   ): Promise<ProjectMetadata> {
     const data = await request<unknown>(`/projects/${encodeURIComponent(projectId)}`, {
       method: 'PATCH',
@@ -472,16 +470,15 @@ export const api = {
       | ReadonlyArray<{ kind: 'image' | 'video' | 'audio'; relativePath: string; label?: string }>
       | { canvas: CanvasDocument },
     signal?: AbortSignal,
-  ): Promise<import('@shared/node-validation').MediaHealthMap> {
+  ): Promise<{ mediaHealth: import('@shared/node-validation').MediaHealthMap; cachedTemplateVideos?: string[] }> {
     const pathUrl = `/projects/${encodeURIComponent(projectId)}/canvases/${encodeURIComponent(canvasId)}/media-health`;
     const body = Array.isArray(payload) ? { assets: payload } : payload;
-    const data = await request<unknown>(
+    return request(
       pathUrl,
       body
         ? { method: 'POST', cache: 'no-store', signal, body: JSON.stringify(body) }
         : { cache: 'no-store', signal },
     );
-    return unwrap<import('@shared/node-validation').MediaHealthMap>(data, 'mediaHealth');
   },
 
   async renameCanvas(projectId: string, canvasId: string, name: string, expectedRevision: string): Promise<CanvasDocument> {
@@ -492,13 +489,13 @@ export const api = {
     return unwrap<CanvasDocument>(data, 'canvas');
   },
 
-  async saveCanvas(projectId: string, canvas: CanvasDocument, clientSaveId?: string): Promise<CanvasDocument> {
+  async saveCanvas(projectId: string, canvas: CanvasDocument, clientSaveId?: string, historyRestore?: boolean): Promise<CanvasDocument> {
     const data = await request<unknown>(
       `/projects/${encodeURIComponent(projectId)}/canvases/${encodeURIComponent(canvas.id)}`,
       {
         method: 'PUT',
         signal: AbortSignal.timeout(6000),
-        body: JSON.stringify({ ...canvas, expectedRevision: canvas.revision, clientSaveId, preserveLipsyncConflicts: true }),
+        body: JSON.stringify({ ...canvas, expectedRevision: canvas.revision, clientSaveId, historyRestore, preserveLipsyncConflicts: true }),
       },
     );
     return unwrap<CanvasDocument>(data, 'canvas');
@@ -509,7 +506,6 @@ export const api = {
       method: 'DELETE',
     });
   },
-
   async listAssets(projectId?: string, kind?: AssetItem['kind']): Promise<AssetItem[]> {
     const url = projectId ? `/projects/${encodeURIComponent(projectId)}/assets` : '/assets';
     const data = await request<unknown>(kind ? `${url}?kind=${kind}` : url);
@@ -739,15 +735,7 @@ export const api = {
     return templates;
   },
 
-  async saveTemplate(input: {
-    name: string;
-    description?: string;
-    category?: WorkflowTemplate['category'];
-    aspectRatio?: AspectRatio;
-    tags?: string[];
-    nodes: CanvasNode[];
-    edges: CanvasEdge[];
-  }): Promise<WorkflowTemplate> {
+  async saveTemplate(input: TemplateInput): Promise<WorkflowTemplate> {
     const data = await request<unknown>('/templates', {
       method: 'POST',
       body: JSON.stringify(input),
@@ -1381,9 +1369,7 @@ export const api = {
   },
 
   async syncMcpHosts(): Promise<McpSyncResponse> {
-    return request<McpSyncResponse>('/mcp/sync', {
-      method: 'POST',
-      body: JSON.stringify({}),
-    });
+    return request<McpSyncResponse>('/mcp/sync', { method: 'POST', body: JSON.stringify({}) });
   },
+  ...assetTransforms(request),
 };

@@ -1,15 +1,19 @@
 import * as z from 'zod';
 import { workflowLevels, withReferenceDependencies } from '../../shared/canvas-inputs.ts';
-import { isTemplateMedia, mediaHealthKey } from '../../shared/media-refs.ts';
+import { compatibleVideoModel } from '../../shared/media-model.ts';
+import { isTemplateMedia, mediaHealthKey, type MediaHealthSource } from '../../shared/media-refs.ts';
+import { matchMedia } from '../../shared/media-model.ts';
 import { isModelAvailable, matchOpenDesignModel } from '../../shared/model-capabilities.ts';
 import { resolveModelAlias } from '../../shared/model-presets.ts';
 import {
+  canvasMediaInputs,
+  getOrderedIncomingEntries,
+  resolveCanvasVideoMode,
   collectConsumedNodeMediaRefs,
   formatWorkflowValidationIssue,
   isWorkflowSource,
   workflowInputIssues,
   type ConsumedMediaRef,
-  type MediaHealthMap,
   type NodeValidationLocale,
 } from '../../shared/node-validation.ts';
 import type {
@@ -24,7 +28,9 @@ import type {
 import { parseWorkflowScope } from '../../shared/workflow-scope.ts';
 import { inspectCanvasMediaHealth } from '../media/validate-media.ts';
 import { normalizeCanvasMedia } from '../projects/account-models.ts';
-import type { McpToolCategory, McpToolDefinition } from './tools.ts';
+import { inputHealthKey } from '../projects/asset-paths.ts';
+import type { ProjectAccess } from '../projects/source-access.ts';
+import type { McpDeps, McpToolCategory, McpToolDefinition } from './tools.ts';
 
 export const VALIDATE_CANVAS_MCP_TOOL_CATEGORIES = {
   opentv_validate_canvas: 'execution',
@@ -107,7 +113,7 @@ export interface ValidateCanvasOptions {
   locale?: NodeValidationLocale;
   models?: readonly ModelDescriptor[];
   catalogWarnings?: readonly ModelCatalogWarning[];
-  mediaHealth?: MediaHealthMap;
+  mediaHealth?: MediaHealthSource;
   checkModels?: boolean;
 }
 
@@ -182,15 +188,35 @@ function matchCatalogModel(
   const byModality = models.filter(
     (entry) => entry.modality === modality && (!providerId || entry.providerId === providerId),
   );
-  const direct = byModality.find(
-    (entry) =>
-      entry.id === trimmed ||
-      entry.id === resolved ||
-      entry.aliases?.includes(trimmed) ||
-      entry.aliases?.includes(resolved),
-  );
-  if (direct) return direct;
-  return matchOpenDesignModel(trimmed, resolved, modality, byModality);
+  // Catalog presence does not require a unique dispatch route.
+  const exact = (id: string) => {
+    const matches = byModality.filter(m => m.id === id);
+    return matches.find(isModelAvailable) ?? matches[0];
+  };
+  const literal = exact(trimmed);
+  if (literal) return literal;
+  if (modality !== 'text') {
+    const compatible = (id: string) => models.some(m => m.providerId === id && m.providerKind === 'openai-compatible');
+    const channel = trimmed.includes('/') ? trimmed.split('/', 1)[0] : undefined;
+    const prefix = channel && compatible(channel) ? channel : undefined;
+    // Explicit compatible routes use the provider's own IDs and aliases, even for preset names.
+    if (prefix || (providerId && compatible(providerId))) {
+      return matchMedia(models, modality, { model: trimmed, providerId, prefix }).entry;
+    }
+  }
+
+  // Prefer IDs over aliases. Ambiguous matches must not fall through to a fuzzy account match.
+  const names = [...new Set([trimmed, resolved])];
+  const preset = resolved !== trimmed ? exact(resolved) : undefined;
+  if (preset) return preset;
+  const lookup = names.find(name => {
+    const lower = name.toLowerCase();
+    return byModality.some(m => m.aliases?.some(alias => alias.toLowerCase() === lower));
+  });
+  if (lookup) return matchMedia(byModality, modality, { model: lookup, providerId }).entry;
+
+  const account = byModality.filter(m => m.providerKind === 'opendesign-account');
+  return matchOpenDesignModel(trimmed, resolved, modality, account);
 }
 
 export function collectWorkflowConsumedMediaRefs(
@@ -224,9 +250,10 @@ export function collectWorkflowConsumedMediaRefs(
       for (const ref of collectConsumedNodeMediaRefs(canvas, node, {
         plannedUpstreamNodeIds: planned,
         entities: options.entities,
+        model: node.type === 'video' ? compatibleVideoModel(options.models, node.data.model, node.data.providerId) : undefined,
         catalog: options.models,
       })) {
-        if (templateImageKeys.has(mediaHealthKey(ref.kind, ref.relativePath))) continue;
+        if (templateImageKeys.has(inputHealthKey(ref))) continue;
         refs.push(ref);
       }
     }
@@ -399,7 +426,9 @@ export async function validateCanvasWorkflow(
   };
 }
 
-export function createValidateCanvasMcpTools(): McpToolDefinition[] {
+export function createValidateCanvasMcpTools(
+  workflowAccess: (deps: McpDeps, projectId: string) => ProjectAccess,
+): McpToolDefinition[] {
   return [
     {
       name: 'opentv_validate_canvas',
@@ -422,7 +451,7 @@ export function createValidateCanvasMcpTools(): McpToolDefinition[] {
         const projectId = String(args.projectId);
         const project = await deps.projectStore.getProject(projectId);
         const canvas = await deps.projectStore.getCanvas(projectId, args.canvasId);
-        await normalizeCanvasMedia(deps.providers, canvas.nodes);
+        await normalizeCanvasMedia(deps.providers, canvas.nodes, { requireMatch: true });
         if (deps.state) {
           deps.state.currentProjectId = canvas.projectId;
           deps.state.currentCanvasId = canvas.id;
@@ -431,6 +460,25 @@ export function createValidateCanvasMcpTools(): McpToolDefinition[] {
         const { models, warnings: catalogWarnings } = await deps.providers.listModelsWithWarnings({
           signal: deps.signal,
         });
+        // Resolve unpinned and AtlasCloud frame routes on this validation snapshot only.
+        for (const node of canvas.nodes) {
+          const { providerId, model, mode } = node.data;
+          if (node.type !== 'video' || (nodeIds && !nodeIds.includes(node.id)) ||
+              (providerId && providerId !== 'atlascloud' && model) || model?.startsWith('opendesign:')) continue;
+          const videoMode = resolveCanvasVideoMode(canvas, node, true);
+          if (videoMode !== 'image-to-video' && videoMode !== 'first-last-frame') continue;
+          const incoming = getOrderedIncomingEntries(canvas, node.id);
+          if (!canvasMediaInputs(node, incoming, new Set(incoming.map(entry => entry.source.id))).imageEntries.length) continue;
+          try {
+            const binding = await deps.providers.resolveModel(model, 'video', providerId, deps.signal, {
+              mode: videoMode, nodeMode: mode ?? '', hasFirstFrame: true, hasLastFrame: videoMode === 'first-last-frame',
+            });
+            node.data = { ...node.data, model: binding.model.id, providerId: binding.provider.id };
+          } catch (error) {
+            if (deps.signal?.aborted) throw error;
+            // Retain the saved selection for the catalog diagnostics below.
+          }
+        }
         const consumedRefs = collectWorkflowConsumedMediaRefs(canvas, {
           nodeIds,
           entities: project.entities,
@@ -440,6 +488,7 @@ export function createValidateCanvasMcpTools(): McpToolDefinition[] {
           ? await inspectCanvasMediaHealth(deps.projectStore, project, canvas, {
               signal: deps.signal,
               assets: consumedRefs,
+              canAccessProject: workflowAccess(deps, project.id),
             })
           : {};
 
@@ -450,7 +499,7 @@ export function createValidateCanvasMcpTools(): McpToolDefinition[] {
           locale: resolveValidationLocale(deps.locale),
           models,
           catalogWarnings,
-          mediaHealth,
+          mediaHealth: ref => mediaHealth[inputHealthKey(ref)],
           checkModels: args.checkModels !== false,
         });
         return { ...report };
