@@ -29,6 +29,7 @@ import { runReadcheck } from "../render/readcheck.mjs";
 import { copyGalleryDemo } from "../scripts/build-gallery.mjs";
 import { loadAllStyles } from "../scripts/build-catalog.mjs";
 import { LOCALES, SITE_PACKS, README_PACKS } from "../scripts/i18n-packs.mjs";
+import { RU_LOCALE, RU_SITE_PACK, RU_STYLES, RU_RECIPES } from "../scripts/gallery-ru.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../..");
@@ -497,9 +498,17 @@ function testGalleryDemoAssets() {
 
 async function testDocsAndReadmes(styles) {
   testGalleryDemoAssets();
-  console.log("\n[7/9] 9-Language Gallery, SEO Assets & 10-File README Integrity Checks");
+  console.log("\n[7/9] 10-Language Gallery, SEO Assets & 10-File README Integrity Checks");
   const styleIds = new Set(styles.map((s) => s.id));
-  assert.equal(LOCALES.length, 9);
+  assert.equal(LOCALES.length, 9, "README locale set must remain unchanged");
+  assert.ok(!LOCALES.some(({ code }) => code === "ru"), "Russian is initially gallery-only");
+  assert.equal(RU_LOCALE.code, "ru");
+  assert.deepEqual(new Set(Object.keys(RU_STYLES)), styleIds, "Russian translations cover the style catalog");
+  for (const { title, topic, summary } of Object.values(RU_STYLES)) {
+    assert.ok(title && topic && summary, "Each translated style needs a title, topic and summary");
+  }
+  assert.ok(RU_SITE_PACK.model.prompt.includes("{aspect}"));
+  assert.equal(Object.keys(RU_RECIPES).length, 22, "Russian thumbnail recipes cover all composition groups");
   for (const { code } of LOCALES) {
     const site = SITE_PACKS[code];
     for (const text of [site.pill, site.h1, site.search, README_PACKS[code].studioLead]) {
@@ -631,6 +640,11 @@ async function testDocsAndReadmes(styles) {
   assert.ok(trailerWebpSize > 500_000 && trailerWebpSize < 5_000_000, `trailer-hero.webp must stay under 5MB Camo limit (got ${trailerWebpSize})`);
   const galleryHtml = fs.readFileSync(path.join(REPO_ROOT, "docs/index.html"), "utf-8");
   assert.match(galleryHtml, /<title>[^<]*100\+ YouTube 3D & Animation Styles/);
+  assert.match(galleryHtml, /hreflang="ru" href="https:\/\/doorlessai\.github\.io\/explainer-video\/\?lang=ru"/);
+  assert.match(galleryHtml, /id="prompt-lang"[^>]+hidden/);
+  assert.match(galleryHtml, /id="cover-prompt-lang"[^>]+hidden/);
+  const sitemap = fs.readFileSync(path.join(REPO_ROOT, "docs/sitemap.xml"), "utf-8");
+  assert.match(sitemap, /<loc>https:\/\/doorlessai\.github\.io\/explainer-video\/\?lang=ru<\/loc>/);
   assert.ok(galleryHtml.includes("npx skills add doorlessai/explainer-video"), "docs/index.html must feature skills.sh CLI install");
   assert.ok(!galleryHtml.includes("npx github:doorlessai/explainer-video"), "docs/index.html must not feature retired npx repo-to-video input");
   const inlineScripts = [...galleryHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)];

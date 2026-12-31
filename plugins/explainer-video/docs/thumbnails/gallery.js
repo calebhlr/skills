@@ -1,5 +1,10 @@
 // Loaded by the gallery only. Opening a JPG never starts the editor or loads project data.
-function createCoverViewer() {
+function createCoverViewer({
+  translate = text => text,
+  isRussian = () => false,
+  recipe = (item, zh) => ThumbRecipes.recipe(item, zh),
+  brief = (item, zh, topic, evidence, vertical) => ThumbRecipes.brief(item, zh, topic, evidence, vertical),
+} = {}) {
   const get = id => document.getElementById(id);
   const grid = get('grid');
   const viewer = get('cover-preview');
@@ -8,21 +13,34 @@ function createCoverViewer() {
   const large = get('cover-large');
   let roomy = false;
   let list = [], index = 0, zh = true;
-  let vertical = false;
+  let vertical = false, promptLang = "en";
+  const say = (cn, en) => zh ? cn : translate(en);
   const panel = get('cover-brief'), use = get('cover-use'), copy = get('cover-copy');
-  const local = createCoverTryout(get);
+  const local = createCoverTryout(get, translate);
+  const promptGroup = get('cover-prompt-lang');
+  function updatePromptGroup() {
+    if (!promptGroup) return;
+    promptGroup.hidden = !isRussian();
+    for (const b of promptGroup.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.lang === promptLang));
+  }
+  if (promptGroup) for (const b of promptGroup.querySelectorAll('button')) b.onclick = () => {
+    if (!isRussian() || !list[index]) return;
+    promptLang = b.dataset.lang;
+    updatePromptGroup();
+    updateBrief();
+  };
   function updateBrief() {
-    const text = ThumbRecipes.brief(list[index].item,zh,get('cover-topic').value,get('cover-fact').value,vertical);
+    const text = brief(list[index].item, zh, get('cover-topic').value, get('cover-fact').value, vertical, promptLang);
     get('cover-text').value = text;
     get('cover-result').textContent = '';
-    copy.textContent = zh ? '复制制作指令' : 'Copy prompt';
+    copy.textContent = say('复制制作指令', 'Copy prompt');
     local.update(list[index].item,zh,vertical,!panel.hidden);
   }
   function reveal(on) {
     panel.hidden = !on;
     viewer.classList.toggle('using',on);
     use.setAttribute('aria-expanded',String(on));
-    use.textContent = on ? (zh?'看大图':'Full preview') : (zh?'用到我的视频 →':'Use for my video →');
+    use.textContent = on ? (say('看大图', 'Full preview')) : (say('用到我的视频 →', 'Use for my video →'));
     if(list[index]) local.update(list[index].item,zh,vertical,on);
     viewer.scrollTop = 0;
   }
@@ -49,8 +67,8 @@ function createCoverViewer() {
     }
     if(field.value!==text)return;
     get('cover-result').textContent=ok
-      ? (zh?'已复制。粘贴到装有 explainer-video 的对话里，附上脚本或视频即可。':'Copied. Paste in a chat with explainer-video and attach your script or video.')
-      : (zh?'指令已选中，请手动复制。':'Prompt selected. Copy the text manually.');
+      ? (say('已复制。粘贴到装有 explainer-video 的对话里，附上脚本或视频即可。', 'Copied. Paste in a chat with explainer-video and attach your script or video.'))
+      : (say('指令已选中，请手动复制。', 'Prompt selected. Copy the text manually.'));
   };
   try { roomy = localStorage.getItem('ev.gallery.covers') === 'large'; } catch {}
 
@@ -81,22 +99,24 @@ function createCoverViewer() {
 
   function configure(active, chinese) {
     zh = chinese;
+    if (!isRussian()) promptLang = "en";
+    updatePromptGroup();
     density.hidden = !active;
-    density.setAttribute('aria-label',zh ? '封面大小' : 'Thumbnail size');
-    label(compact,zh ? '紧凑排列' : 'Compact grid');
-    label(large,zh ? '大图排列' : 'Large grid');
-    label(get('cover-prev'),zh ? '上一张' : 'Previous thumbnail');
-    label(get('cover-next'),zh ? '下一张' : 'Next thumbnail');
-    label(get('cover-close'),zh ? '关闭预览' : 'Close preview');
-    get('brief-title').textContent = zh?'用到我的视频':'Use for my video';
-    get('brief-help').textContent = zh?'保留构图和画风，用你的视频内容重新设计。复制指令后交给 Explainer Video Skill 制作。':'Keep the style and composition. Copy the prompt to the Explainer Video Skill to create a new thumbnail.';
-    get('brief-subject').textContent = zh?'我的视频主题':'My video topic';
-    get('cover-topic').placeholder = zh?'留空则使用当前视频或脚本':'Defaults to your current video or script';
-    get('brief-evidence').textContent = zh?'关键画面或结果（选填）':'Key scene or result (optional)';
-    get('cover-fact').placeholder = zh?'片中最值得观众看到的那一刻':'Which moment should viewers see?';
-    get('cover-instruction').querySelector('summary').textContent=zh?'查看完整指令':'Preview prompt';
-    get('cover-text').setAttribute('aria-label',zh?'制作指令':'Prompt');
-    get('cover-download').querySelector('span').textContent = zh ? '下载原图' : 'Download JPG';
+    density.setAttribute('aria-label',say('封面大小', 'Thumbnail size'));
+    label(compact,say('紧凑排列', 'Compact grid'));
+    label(large,say('大图排列', 'Large grid'));
+    label(get('cover-prev'),say('上一张', 'Previous thumbnail'));
+    label(get('cover-next'),say('下一张', 'Next thumbnail'));
+    label(get('cover-close'),say('关闭预览', 'Close preview'));
+    get('brief-title').textContent = say('用到我的视频', 'Use for my video');
+    get('brief-help').textContent = say('保留构图和画风，用你的视频内容重新设计。复制指令后交给 Explainer Video Skill 制作。', 'Keep the style and composition. Copy the prompt to the Explainer Video Skill to create a new thumbnail.');
+    get('brief-subject').textContent = say('我的视频主题', 'My video topic');
+    get('cover-topic').placeholder = say('留空则使用当前视频或脚本', 'Defaults to your current video or script');
+    get('brief-evidence').textContent = say('关键画面或结果（选填）', 'Key scene or result (optional)');
+    get('cover-fact').placeholder = say('片中最值得观众看到的那一刻', 'Which moment should viewers see?');
+    get('cover-instruction').querySelector('summary').textContent=say('查看完整指令', 'Preview prompt');
+    get('cover-text').setAttribute('aria-label',say('制作指令', 'Prompt'));
+    get('cover-download').querySelector('span').textContent = say('下载原图', 'Download JPG');
     applyDensity();
   }
 
@@ -111,10 +131,10 @@ function createCoverViewer() {
     get('cover-image').src = path;
     get('cover-download').href = path;
     get('cover-download').download = item.file.split('/').pop();
-    const r=ThumbRecipes.recipe(item,zh);
-    get('cover-format').textContent = r.name+'  ·  '+(zh?'示例 #':'Example #')+item.no;
+    const r=recipe(item,zh);
+    get('cover-format').textContent = r.name+'  ·  '+(say('示例 #', 'Example #'))+item.no;
     get('cover-material').textContent = r.idea;
-    get('cover-download').title=zh?'AI 示例 · 1280 × 720 JPG · 图文已合并':'AI example · 1280 × 720 JPG · Embedded text';
+    get('cover-download').title=say('AI 示例 · 1280 × 720 JPG · 图文已合并', 'AI example · 1280 × 720 JPG · Embedded text');
     updateBrief();
   }
 
@@ -122,6 +142,8 @@ function createCoverViewer() {
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button > 0) return;
     event.preventDefault();
     list = entries;
+    promptLang = "en";
+    updatePromptGroup();
     reveal(false);
     get('cover-instruction').open=false;
     show(start);
@@ -151,7 +173,7 @@ function createCoverViewer() {
     link.dataset.no = item.no;
     link.href = './thumbnails/' + item.file;
     link.setAttribute('aria-haspopup','dialog');
-    label(link,(zh ? '查看原图 · ' : 'View original · ') + title);
+    label(link,(say('查看原图 · ', 'View original · ')) + title);
     link.innerHTML = '<div class="thumb"><img loading="lazy" decoding="async" width="1280" height="720"></div><div class="card-info"><span class="card-name"></span><span class="edit-label"></span></div>';
     const img = link.querySelector('img');
     img.alt = item.hooks[0];
@@ -159,7 +181,7 @@ function createCoverViewer() {
     img.srcset = './thumbnails/' + item.proof + ' 384w, ' + link.href + ' 1280w';
     img.src = link.href;
     link.querySelector('.card-name').textContent = title;
-    link.querySelector('.edit-label').textContent = ThumbRecipes.recipe(item,zh).name;
+    link.querySelector('.edit-label').textContent = recipe(item,zh).name;
     link.onclick = event => open(event, entries, i);
     return link;
   }

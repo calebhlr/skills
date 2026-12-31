@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * explainer-video · scripts/build-gallery.mjs
- * Builds the 9-Language Spacious Studio Gallery (`docs/index.html`) + SEO assets (`sitemap.xml`, `robots.txt`, `og-cover.png`).
+ * Builds the multilingual Spacious Studio Gallery (`docs/index.html`) + SEO assets (`sitemap.xml`, `robots.txt`, `og-cover.png`).
  */
 
 import fs from "node:fs";
@@ -9,6 +9,10 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { loadAllStyles, groupByStation } from "./build-catalog.mjs";
 import { LOCALES, SITE_PACKS } from "./i18n-packs.mjs";
+import { RU_LOCALE, RU_SITE_PACK, RU_STYLES, RU_UI, RU_RECIPES } from "./gallery-ru.mjs";
+
+const GALLERY_LOCALES = [...LOCALES, RU_LOCALE];
+const GALLERY_SITE_PACKS = { ...SITE_PACKS, ru: { ...SITE_PACKS.en, ...RU_SITE_PACK } };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../..");
@@ -183,8 +187,12 @@ export function buildGallerySite() {
   const today = new Date().toISOString().slice(0, 10);
   const sitemapUrls = [
     SITE_URL,
-    ...LOCALES.filter((l) => l.code !== "en").map((l) => `${SITE_URL}?lang=${l.code}`),
-    ...["guides/", "guides/3d-explainer-with-code/", "zh/guides/3d-explainer-with-code/", "mcp/", "zh/mcp/"].map((path) => SITE_URL + path),
+    ...GALLERY_LOCALES.filter((l) => l.code !== "en").map((l) => `${SITE_URL}?lang=${l.code}`),
+    ...["guides/", "guides/3d-explainer-with-code/", "zh/guides/3d-explainer-with-code/", "mcp/", "zh/mcp/",
+      "resources/", "guides/free-3d-explainer/", "guides/faceless-youtube-tools/", "guides/accurate-3d-charts/",
+      "guides/readme-to-launch-video/", "guides/vertical-3d-shorts/", "zh/resources/", "zh/guides/",
+      "zh/guides/free-3d-explainer/", "zh/guides/faceless-youtube-tools/", "zh/guides/accurate-3d-charts/",
+      "zh/guides/readme-to-launch-video/", "zh/guides/vertical-3d-shorts/"].map((path) => SITE_URL + path),
   ];
   const sitemapXml =
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
@@ -201,13 +209,13 @@ export function buildGallerySite() {
   const indexHtml = buildGalleryHtml(enrichedStyles.length);
   fs.writeFileSync(path.join(DOCS_DIR, "index.html"), indexHtml, "utf-8");
 
-  console.log(`Built 9-language studio gallery in docs/ (${enrichedStyles.length} styles, ${jsmFiles.length} JSM modules).`);
+  console.log(`Built ${GALLERY_LOCALES.length}-language studio gallery in docs/ (${enrichedStyles.length} styles, ${jsmFiles.length} JSM modules).`);
 }
 
 function buildGalleryHtml(styleCount) {
   const title = "100+ YouTube 3D & Animation Styles in Pure Code | Explainer Video";
   const description = "Replicate 100+ YouTube 3D & animation styles like Vox, Kurzgesagt, Fern, 3Blue1Brown, LEMMiNO and Branch Education. Create 3D launches in pure code at $0 API cost.";
-  const hreflangs = LOCALES.map((l) => {
+  const hreflangs = GALLERY_LOCALES.map((l) => {
     const url = l.code === "en" ? SITE_URL : `${SITE_URL}?lang=${l.code}`;
     return `  <link rel="alternate" hreflang="${l.htmlLang}" href="${url}" />`;
   }).join("\n");
@@ -1286,9 +1294,24 @@ ${hreflangs}
         .glb-open .prompt-field { height: 115px; }
       }
     }
+    .prompt-language { display:inline-flex; gap:3px; padding:3px; border:1px solid var(--border,#3b3b40); border-radius:8px; flex-shrink:0; align-items:center; white-space:nowrap; }
+    .prompt-language[hidden] { display:none; }
+    .prompt-language button { border:0; border-radius:5px; padding:6px; color:var(--fg-secondary,#bbb); background:transparent; font:600 12px system-ui; cursor:pointer; }
+    .prompt-language button[aria-pressed="true"] { background:var(--fg-primary,#eee); color:var(--bg,#15151a); }
+    .prompt-language button:focus-visible { outline:2px solid #38bdf8; }
+    html[lang="ru"] .dialog-footer { display:flex; flex-wrap:wrap; align-items:center; }
+    html[lang="ru"] .dialog-footer .prompt-field { flex:1; min-width:0; }
+    html[lang="ru"] .dialog-footer .primary-btn { white-space:nowrap; }
   </style>
   <link rel="stylesheet" href="./thumbnails/gallery.css?v=8">
-</head>
+<style>
+#go-guides{text-decoration:none}.footer>div{flex-wrap:wrap;min-width:0}.footer a{overflow-wrap:anywhere}
+@media(max-width:1100px){.brand .brand-tag{display:none}.topbar{gap:16px}#media-tabs{gap:14px}}
+@media(max-width:940px){.topbar .brand>span:not(.brand-mark){display:none}}
+@media(max-width:690px){.topbar{flex-wrap:wrap;row-gap:0;height:auto;padding:9px 14px 0}.topbar .brand>span:nth-child(2){display:inline;font-size:14px}#media-tabs{order:3;width:100%;height:42px;justify-content:space-between;gap:4px}.media-tab{font-size:13px}.media-tab svg{display:block;width:15px;height:15px}}
+@media(max-width:400px){.media-tab svg{display:none}.topbar{padding-inline:9px}.topbar .brand{gap:6px}}
+@media(max-width:340px){.topbar .brand>span:nth-child(2){display:none}}
+</style></head>
 <body>
   <div class="topbar-wrap">
     <header class="topbar">
@@ -1302,6 +1325,7 @@ ${hreflangs}
       <nav id="media-tabs">
             <button class="media-tab" type="button" id="go-video"><svg viewBox="0 0 20 20"><rect x="1.8" y="3.25" width="16.4" height="13.5" rx="3"/><path d="M8 7l5 3-5 3z" fill="currentColor"/></svg><span>Videos</span></button>
             <button class="media-tab" type="button" id="go-thumb"><svg viewBox="0 0 20 20"><rect x="1.8" y="3.25" width="16.4" height="13.5" rx="3"/><path d="M2 14l5-5 4 4 3-3 4 4"/><circle cx="13.5" cy="7" r="1"/></svg><span>Thumbnails</span></button>
+            <a class="media-tab" id="go-guides" href="guides/"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 5Q6 2 1.7 3.5v12Q6 14 10 17q4-3 8.3-1.5v-12Q14 2 10 5v12"/></svg><span>Guides</span></a>
           </nav>
       <div class="nav-actions">
         <select class="lang-select" id="lang-select" aria-label="Language"></select>
@@ -1407,10 +1431,10 @@ ${hreflangs}
   <footer class="footer">
     <span>Explainer Video · MIT Open Source · $0 API Cost</span>
     <div style="display:flex;gap:18px;">
-      <a id="guides" style="color:var(--fg-secondary)" href="guides/">Guides</a>
-      <a href="https://x.com/AveryRunsAI/status/2129862667384897708" target="_blank" rel="noopener">X Guide ↗</a>
+      <a id="resources" style="color:var(--fg-secondary)" href="resources/">Resources</a>
+      <a id="x-guide" href="https://x.com/AveryRunsAI/status/2129862667384897708" target="_blank" rel="noopener">X Guide ↗</a>
       <a href="https://x.com/AveryRunsAI" target="_blank" rel="noopener">@AveryRunsAI on X ↗</a>
-      <a href="https://t.me/explainerskill" target="_blank" rel="noopener">Telegram Community ↗</a>
+      <a id="telegram-community" href="https://t.me/explainerskill" target="_blank" rel="noopener">Telegram Community ↗</a>
       <a href="https://github.com/doorlessai/stickman-video-director" target="_blank" rel="noopener">Stickman Video Director (11K+ ★) ↗</a>
       <a href="https://github.com/doorlessai/explainer-video" target="_blank" rel="noopener">github.com/doorlessai/explainer-video ↗</a>
     </div>
@@ -1457,6 +1481,10 @@ ${hreflangs}
       </div>
       <div class="cover-size"><button type="button" aria-pressed="true">16:9</button><button type="button" aria-pressed="false">9:16</button></div>
       <details id="cover-instruction"><summary></summary><textarea readonly rows="7" id="cover-text"></textarea></details>
+      <div id="cover-prompt-lang" class="prompt-language" role="group" aria-label="Cover prompt language" hidden>
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+      </div>
       <button id="cover-copy" type="button"></button>
       <button id="cover-export" type="button" hidden disabled></button>
       <p id="cover-result" role="status"></p>
@@ -1493,6 +1521,10 @@ ${hreflangs}
       <div class="dialog-footer">
         <textarea class="prompt-field" id="model-prompt" rows="1" spellcheck="false" hidden></textarea>
         <input class="prompt-field" id="m-prompt" type="text" spellcheck="false" />
+        <div id="prompt-lang" class="prompt-language" role="group" aria-label="Prompt language" hidden>
+          <button type="button" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+        </div>
         <button class="primary-btn" id="m-copy" type="button">Copy prompt</button>
       </div>
     </div>
@@ -1501,13 +1533,16 @@ ${hreflangs}
   <script src="./thumbnails/cases.js?v=7"></script>
   <script src="./thumbnails/recipes.js?v=8"></script>
   <script src="./thumbnails/engine.js?v=8"></script>
-  <script src="./thumbnails/tryout.js?v=8"></script>
-  <script src="./thumbnails/gallery.js?v=8"></script>
+  <script src="./thumbnails/tryout.js?v=9"></script>
+  <script src="./thumbnails/gallery.js?v=9"></script>
   <script src="./styles-data.js"></script>
   <script>
     const DATA = window.EXPLAINER_GALLERY_DATA || { stations: [], styles: [] };
-    const LOCALES = ${JSON.stringify(LOCALES)};
-    const PACKS = ${JSON.stringify(SITE_PACKS)};
+    const LOCALES = ${JSON.stringify(GALLERY_LOCALES)};
+    const PACKS = ${JSON.stringify(GALLERY_SITE_PACKS)};
+    const RU = ${JSON.stringify(RU_STYLES)};
+    const RU_UI = ${JSON.stringify(RU_UI)};
+    const RU_RECIPES = ${JSON.stringify(RU_RECIPES)};
 
     function resolveInitialLang() {
       const raw = (new URLSearchParams(window.location.search).get("lang") || "").trim();
@@ -1523,6 +1558,7 @@ ${hreflangs}
       if (nav.startsWith("fr")) return "fr";
       if (nav.startsWith("tr")) return "tr";
       if (nav.startsWith("id")) return "id";
+      if (nav.startsWith("ru")) return "ru";
       return "en";
     }
 
@@ -1555,12 +1591,42 @@ ${hreflangs}
       customPayload: null,
       activeStyle: null,
       modalMode: "16:9",
+      promptLang: "en",
+      promptAspect: "16:9",
       mp4Url: null,
       isTrailerModal: false,
     };
 
     function T() { return PACKS[state.lang] || PACKS.en; }
     function isZh() { return state.lang === "zh-CN"; }
+    function isRu() { return state.lang === "ru"; }
+    function tr(en) { return isRu() ? (RU_UI[en] || en) : en; }
+    function titleFor(s) {
+      return isRu() ? (RU[s.id]?.title || (s.id === "launch-trailer" ? "Официальный трейлер каталога" : s.titleEn)) : (isZh() ? s.titleZh : s.titleEn);
+    }
+    function summaryFor(s) { return isRu() ? (RU[s.id]?.summary || s.taglineEn) : (isZh() ? s.taglineZh : s.taglineEn); }
+    function topicFor(s) { return isRu() ? (RU[s.id]?.topic || s.demoTitleEn) : (isZh() ? s.demoTitleZh : s.demoTitleEn); }
+
+    function localizeGalleryLabels() {
+      const attributes = [
+        ["lang-select", "aria-label", "Language"], ["theme-btn", "aria-label", "Toggle theme"],
+        ["agent-copy", "title", "Copy"], ["cli-copy", "title", "Copy"], ["m-close", "aria-label", "Close"],
+        ["hero-iframe", "title", "Featured Live 3D Stage"], ["m-frame", "title", "Live 60fps Preview"],
+      ];
+      for (const [id, attr, en] of attributes) document.getElementById(id).setAttribute(attr, tr(en));
+      for (const [id, en] of [["m-spec", "Spec"], ["m-mp4", "HD Video"]]) {
+        document.getElementById(id).textContent = tr(en);
+      }
+      document.querySelector(".footer > span").textContent = tr("Explainer Video · MIT Open Source · $0 API Cost");
+      document.getElementById("x-guide").textContent = tr("X Guide ↗");
+      document.getElementById("telegram-community").textContent = tr("Telegram Community ↗");
+      for (const [id, en] of [["prompt-lang", "Prompt language"], ["cover-prompt-lang", "Cover prompt language"]]) {
+        const group = document.getElementById(id);
+        group.setAttribute("aria-label", tr(en));
+        group.querySelector('[data-lang="en"]').title = tr("English original");
+        group.querySelector('[data-lang="ru"]').title = tr("Russian translation");
+      }
+    }
 
     // Populate language selector
     const langSelect = document.getElementById("lang-select");
@@ -1573,8 +1639,9 @@ ${hreflangs}
     langSelect.value = state.lang;
     langSelect.onchange = (e) => {
       state.lang = e.target.value;
+      state.promptLang = "en";
       const url = new URL(window.location.href);
-      if (state.lang === "en") url.searchParams.delete("lang");
+      if (state.lang === "en" && !navigator.language?.toLowerCase().startsWith("ru")) url.searchParams.delete("lang");
       else url.searchParams.set("lang", state.lang);
       window.history.replaceState({}, "", url.toString());
       render();
@@ -1583,7 +1650,8 @@ ${hreflangs}
 
     const MODEL_ID = "glb-3d-showcase";
     function promptFor(s, aspect = "16:9") {
-      if (s.id === MODEL_ID) return T().model.prompt.replace("{aspect}", aspect);
+      if (s.id === MODEL_ID) return (isRu() && state.promptLang === "en" ? PACKS.en : T()).model.prompt.replace("{aspect}", aspect);
+      if (isRu() && state.promptLang === "ru") return "Используй explainer-video, создай видео " + aspect + " в стиле " + (RU[s.id]?.title || s.titleEn) + " (" + s.id + ") на тему: " + (RU[s.id]?.topic || s.demoTitleEn);
       const map = {
         "zh-CN": \`用 explainer-video 的 \${s.id}（\${s.titleZh}）风格做一支 \${aspect} 视频，主题：\${s.demoTitleZh}\`,
         ja: \`explainer-video の \${s.id}（\${s.titleEn}）スタイルで \${aspect} 動画を作成：\${s.demoTitleEn}\`,
@@ -1662,17 +1730,34 @@ ${hreflangs}
       if (!channel) return;
 
       const heading = document.createElement("strong");
-      heading.textContent = "Visual Benchmark";
+      heading.textContent = tr("Visual Benchmark");
       const credit = benchmarkLink(channel.url, channel.name + " (" + channel.handle + ")");
-      section.append(heading, " · Inspired by ", credit);
+      section.append(heading, " · " + tr("Inspired by") + " ", credit);
       // Some benchmarks cite the channel itself instead of a specific video.
       if (channel.referenceVideo && channel.referenceVideo !== channel.url) {
-        const video = benchmarkLink(channel.referenceVideo, channel.referenceTitle || "Reference video");
+        const video = benchmarkLink(channel.referenceVideo, channel.referenceTitle || tr("Reference video"));
         section.append(document.createElement("br"), "▶ ", video);
       }
     }
 
-    const coversUI = createCoverViewer();
+    function ruCoverRecipe(item) {
+      const original = ThumbRecipes.recipe(item, false);
+      return RU_RECIPES[original.name] || original;
+    }
+
+    function ruCoverBrief(item, topic, evidence, vertical) {
+      const r = ruCoverRecipe(item);
+      return ["Используй Explainer Video Skill для создания обложек моего видео ("+(vertical?"9:16 · 1080×1920":"16:9 · 1280×720")+").","Моя тема: "+(topic.trim()||"Используй текущее видео или сценарий"),evidence.trim()&&"Ключевая сцена или факт: "+evidence.trim(),"Композиция #"+item.no+" — "+r.name+". "+r.idea,vertical&&"Перекомпонуй для вертикального формата. Сохрани ключевое действие и место для текста. Не обрезай широкое изображение.","При наличии изучи docs/thumbnails/"+item.file+" — перспективу, обработку, свет, палитру и иерархию текста. Замени объекты и подписи материалами моего видео.","Сначала изучи сценарий или видеоматериал. Запроси недостающие доказательства. Не выдумывай числа. Напиши пять коротких хуков на языке видео, дополняющих заголовок.","Покажи три разных кадра. A повторяет композицию референса, B показывает последствие, C приближает подсказку. Используй чистое изображение с редактируемым текстом, оставь правый нижний угол свободным. Если изображений нет, сначала предложи промпты без текста. Без посторонних заглушек.","Проверь читаемость при ширине 168 px. Дай сравнение, JPG и редактируемые исходники. Оставь заголовок и видео без изменений. Не загружай в интернет."].filter(Boolean).join("\\n");
+    }
+
+    const coversUI = createCoverViewer({
+      translate: tr,
+      isRussian: isRu,
+      recipe: (item, zh) => isRu() ? ruCoverRecipe(item) : ThumbRecipes.recipe(item, zh),
+      brief: (item, zh, topic, evidence, vertical, lang) => isRu()
+        ? (lang === "ru" ? ruCoverBrief(item, topic, evidence, vertical) : ThumbRecipes.brief(item, false, topic, evidence, vertical))
+        : ThumbRecipes.brief(item, zh, topic, evidence, vertical),
+    });
     const coverIndex = new Map((window.ThumbCases || []).map(item => [item.slug,item]));
     for (const id of ["go-video","go-thumb"]) {
       document.getElementById(id).onclick = () => {
@@ -1690,16 +1775,22 @@ ${hreflangs}
       document.body.classList.toggle("covers",covers);
       document.querySelector(".hero-section").hidden = covers;
       coversUI.configure(covers, zh);
-      for (const [id,label,on] of [["go-video",zh?"视频模板":"Videos",!covers],["go-thumb",zh?"缩略图":"Thumbnails",covers]]) {
+      localizeGalleryLabels();
+      for (const [id,label,on] of [["go-video",zh?"视频模板":tr("Videos"),!covers],["go-thumb",zh?"缩略图":tr("Thumbnails"),covers]]) {
         const b = document.getElementById(id);
         b.querySelector("span").textContent = label;
         b.classList.toggle("active",on);
         b.setAttribute("aria-pressed",String(on));
       }
       const community = document.querySelector(".gh-btn");
-      community.setAttribute("aria-label",zh ? "Telegram 社区" : "Telegram community");
+      community.setAttribute("aria-label",zh ? "Telegram 社区" : tr("Telegram community"));
       community.querySelector("span").textContent = community.getAttribute("aria-label");
       document.documentElement.lang = state.lang;
+      const prefix = zh ? "zh/" : "";
+      document.getElementById("go-guides").href = prefix+"guides/";
+      document.querySelector("#go-guides span").textContent = zh ? "指南" : tr("Guides");
+      document.getElementById("resources").href = prefix+"resources/";
+      document.getElementById("resources").textContent = zh ? "资源库" : tr("Resources");
       langSelect.value = state.lang;
 
       document.getElementById("hero-pill").textContent = t.pill;
@@ -1720,7 +1811,7 @@ ${hreflangs}
 
       const featured = DATA.styles.filter((s) => s.featured);
       const benchmarks = DATA.styles.filter((s) => s.benchmarkChannel);
-      const benchmarkLabel = "YouTube Benchmarks";
+      const benchmarkLabel = tr("YouTube Benchmarks");
       const nav = document.getElementById("side-nav");
       nav.innerHTML = "";
 
@@ -1777,7 +1868,7 @@ ${hreflangs}
           if (channel && [channel.name, channel.handle].some((v) => v.toLowerCase().includes(channelQuery))) return true;
           if (q.startsWith("@")) return false;
           const item = coverIndex.get(s.id);
-          return [item?.no, item?.topic, ...(item?.hooks || []), s.id, s.titleEn, s.titleZh, s.taglineEn, s.taglineZh, s.stationTitleEn, s.stationTitleZh, ...(s.tech || [])]
+          return [item?.no, item?.topic, ...(item?.hooks || []), s.id, s.titleEn, s.titleZh, s.taglineEn, s.taglineZh, s.stationTitleEn, s.stationTitleZh, ...(isRu() ? [RU[s.id]?.title, RU[s.id]?.topic, RU[s.id]?.summary] : []), ...(s.tech || [])]
             .join(" ")
             .toLowerCase()
             .includes(q);
@@ -1805,9 +1896,9 @@ ${hreflangs}
       document.getElementById("grid-count").textContent = \`\${matched.length} \${t.countSuffix}\`;
 
       if (covers) {
-        if (state.station === "all") document.getElementById("grid-title").textContent = zh ? "缩略图" : "Thumbnails";
-        document.getElementById("search").placeholder = zh ? "搜索主题、文案或编号" : "Search topics, hooks or IDs";
-        document.getElementById("grid-sub").textContent = zh ? "选一张喜欢的构图，换成你的视频主题，复制制作指令给 Skill。" : "Choose a composition and adapt it to your video with a prompt for the Skill.";
+        if (state.station === "all") document.getElementById("grid-title").textContent = zh ? "缩略图" : tr("Thumbnails");
+        document.getElementById("search").placeholder = zh ? "搜索主题、文案或编号" : tr("Search topics, hooks or IDs");
+        document.getElementById("grid-sub").textContent = zh ? "选一张喜欢的构图，换成你的视频主题，复制制作指令给 Skill。" : tr("Choose a composition and adapt it to your video with a prompt for the Skill.");
       }
       const grid = document.getElementById("grid");
       grid.innerHTML = "";
@@ -1816,7 +1907,7 @@ ${hreflangs}
       matched.forEach((s) => {
         const item = coverIndex.get(s.id);
         if (covers && item) {
-          grid.appendChild(coversUI.tile(visibleCovers, item, zh ? item.topic : s.titleEn));
+          grid.appendChild(coversUI.tile(visibleCovers, item, zh ? item.topic : titleFor(s)));
           return;
         }
         const card = document.createElement("article");
@@ -1845,16 +1936,22 @@ ${hreflangs}
           </div>
         \`;
 
+        if (isRu()) {
+          card.querySelector(".card-name").textContent = titleFor(s);
+          card.querySelector(".card-summary").textContent = summaryFor(s);
+          const img = card.querySelector(".thumb img");
+          if (img) img.alt = titleFor(s);
+        }
         if (!s.hasCard) {
           const cover = card.querySelector(".thumb-title");
-          cover.textContent = zh ? s.demoTitleZh : s.demoTitleEn;
+          cover.textContent = topicFor(s);
           cover.style.setProperty("--accent", s.palette[1]);
         }
         if (s.id === MODEL_ID) {
           card.classList.add("model-example");
           card.tabIndex = 0;
           card.setAttribute("role", "button");
-          card.setAttribute("aria-label", (zh ? s.titleZh : s.titleEn) + " · " + t.model.badge);
+          card.setAttribute("aria-label", titleFor(s) + " · " + t.model.badge);
           card.onkeydown = event => {
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
@@ -1883,14 +1980,14 @@ ${hreflangs}
         } else if (s.benchmarkChannel) {
           const { url, handle, subscribersDisplay } = s.benchmarkChannel;
           const subs = subscribersDisplay ? " · " + subscribersDisplay : "";
-          const badge = benchmarkLink(url, "▶ Inspired by " + handle + subs);
+          const badge = benchmarkLink(url, "▶ " + tr("Inspired by") + " " + handle + subs);
           badge.className = "benchmark-badge";
           badge.onclick = (event) => event.stopPropagation();
           card.querySelector(".card-info").appendChild(badge);
         } else {
           const badge = document.createElement("span");
           badge.className = "benchmark-badge dev-origin-badge";
-          badge.textContent = zh ? "✦ 开发者 / 发布原创模板" : "✦ Dev / Launch Original";
+          badge.textContent = zh ? "✦ 开发者 / 发布原创模板" : "✦ " + tr("Dev / Launch Original");
           card.querySelector(".card-info").appendChild(badge);
         }
         card.onclick = () => openModal(s);
@@ -1913,8 +2010,24 @@ ${hreflangs}
       return !modelPrompt.hidden && isZh() ? "复制制作指令" : T().copyPrompt;
     }
 
+    const modalLang = document.getElementById("prompt-lang");
+    function updateLanguageButtons() {
+      modalLang.hidden = !isRu() || state.isTrailerModal;
+      for (const b of modalLang.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.lang === state.promptLang));
+    }
+    for (const b of modalLang.querySelectorAll("button")) b.onclick = () => {
+      if (!isRu() || !state.activeStyle || state.isTrailerModal) return;
+      state.promptLang = b.dataset.lang;
+      (modelPrompt.hidden ? standardPrompt : modelPrompt).value = promptFor(state.activeStyle, state.promptAspect);
+      updateLanguageButtons();
+      copySequence++;
+      copyButton.textContent = promptLabel();
+    };
+
     function openTrailerModal() {
       state.isTrailerModal = true;
+      state.promptLang = "en";
+      state.promptAspect = "16:9";
       state.activeStyle = {
         id: "launch-trailer",
         titleEn: "Official 100+ YouTube Styles Launch Trailer",
@@ -1935,6 +2048,8 @@ ${hreflangs}
 
     function openModal(style) {
       state.isTrailerModal = false;
+      state.promptLang = "en";
+      state.promptAspect = "16:9";
       state.activeStyle = style;
       state.modalMode = "16:9";
       state.mp4Url = null;
@@ -1949,7 +2064,7 @@ ${hreflangs}
       if (!s) return;
       const t = T();
       const zh = isZh();
-      document.getElementById("m-title").textContent = zh ? s.titleZh : s.titleEn;
+      document.getElementById("m-title").textContent = titleFor(s);
       const model = s.id === MODEL_ID;
       document.getElementById("m-slug").textContent = model ? "" : s.id;
       document.getElementById("modal-bg").classList.toggle("glb-open", model);
@@ -1971,9 +2086,9 @@ ${hreflangs}
       if (!cover.hidden) {
         cover.href = "./thumbnails/" + thumb.file;
         cover.setAttribute("aria-haspopup", "dialog");
-        cover.onclick = event => coversUI.open(event, [{item: thumb, title: zh ? thumb.topic : s.titleEn}], 0);
+        cover.onclick = event => coversUI.open(event, [{item: thumb, title: zh ? thumb.topic : titleFor(s)}], 0);
         cover.querySelector("img").src = "./thumbnails/" + thumb.proof;
-        cover.querySelector("span").textContent = cover.title = zh ? "查看封面" : "View cover";
+        cover.querySelector("span").textContent = cover.title = zh ? "查看封面" : tr("View cover");
         cover.setAttribute("aria-label",cover.title);
       }
       renderBenchmark(s.benchmarkChannel);
@@ -1983,6 +2098,7 @@ ${hreflangs}
       document.getElementById("m-spec").classList.toggle("active", state.modalMode === "spec");
       copySequence++;
       copyButton.textContent = promptLabel();
+      updateLanguageButtons();
 
       const frame = document.getElementById("m-frame");
       const video = document.getElementById("m-video");
@@ -2010,6 +2126,7 @@ ${hreflangs}
         spec.style.display = "none";
         frame.style.display = "block";
         const asp = state.modalMode === "9:16" ? "9:16" : "16:9";
+        state.promptAspect = asp;
         if (state.isTrailerModal) {
           frame.src = \`./trailer/index.html?aspect=\${encodeURIComponent(asp)}\`;
         } else {

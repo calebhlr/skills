@@ -1,11 +1,11 @@
 // Local typesetting only. A user file lives for the lifetime of this dialog.
-function createCoverTryout(get) {
+function createCoverTryout(get, translate = text => text) {
   const el = name => get('cover-'+name);
   const mock=el('mock'), file=el('upload'), hook=el('hook'), place=el('place'), save=el('export');
   const choice=el('choose'), sample=el('try'), compare=el('compare'), status=el('result');
   const plate=el('plate'), plates=el('plates'), presets=el('hooks');
   let item,zh,vertical,open,local=false,showingSource=false,media=null,url='',revision=0;
-  const say=(cn,en)=>zh?cn:en;
+  const say=(cn,en)=>zh?cn:translate(en);
   function release(){
     if(url) URL.revokeObjectURL(url);
     url='';mock.removeAttribute('src');
@@ -55,7 +55,7 @@ function createCoverTryout(get) {
       : ['Red switch','Stopped fan','Fingertip'];
     plates.replaceChildren(...choices.map((layout,i)=>{
       const button=document.createElement('button'), img=new Image();
-      img.src=plan.bases[i];img.alt=button.title=names[i];
+      img.src=plan.bases[i];img.alt=button.title=zh ? names[i] : translate(names[i]);
       button.type='button';button.append(img);
       button.setAttribute('aria-pressed',String(i===plan.candidates[0].plate));
       button.onclick=()=>{
@@ -88,7 +88,7 @@ function createCoverTryout(get) {
     hook.placeholder=say('写一句短文案','Write a short hook');
     el('anchor').hidden=vertical;
     el('anchor').querySelector('span').textContent=say('大字位置','Text placement');
-    [...place.options].forEach((o,i)=>o.textContent=(zh?['跟随示例','左侧','顶部','底部']:['Suggested','Left','Top','Bottom'])[i]);
+    [...place.options].forEach((o,i)=>o.textContent=(zh?['跟随示例','左侧','顶部','底部']:['Suggested','Left','Top','Bottom'].map(translate))[i]);
     save.textContent=say('下载试排 JPG','Download draft JPG')+' · '+(vertical?'1080 × 1920':'1280 × 720');
     status.textContent='';
     paint();

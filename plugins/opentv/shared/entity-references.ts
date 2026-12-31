@@ -164,37 +164,30 @@ export function selectLockRepairCandidate(
   if (expectedVoices.length !== visualChoices.length) return null;
   if (expectedVoices.filter(voice => voice === selectedVoice).length !== 1) return null;
 
+  // Moving an unrelated character while swapping duplicate voices can produce the
+  // same ID sequence as reversing the whole cast, so require exact saved cast order.
+  const ids = repair.castIds;
+  if (!Array.isArray(ids) || ids.length !== entities.length || ids.some((id, i) => id !== entities[i].id)) {
+    return null;
+  }
+  visualChoices.sort((a, b) => a.index - b.index);
+  const selectedPos = expectedVoices.indexOf(selectedVoice);
+
   const exactVoiceChoices = visualChoices.filter(({ entity }) => lockCandidateVoice(entity) === selectedVoice);
   if (exactVoiceChoices.length === 1) {
-    // A permutation can move the selected voice to a different duplicate.
-    // Only account for a whole-cast reversal when other IDs establish it.
-    const ids = repair.castIds;
-    if (!Array.isArray(ids)) return null;
-    const reversed = ids.length === entities.length && ids.some((id, i) => id !== entities[i].id) &&
-      ids.every((id, i) => id === entities[ids.length - 1 - i].id);
-    visualChoices.sort((a, b) => a.index - b.index);
-    if (reversed) visualChoices.reverse();
-    if (visualChoices[expectedVoices.indexOf(selectedVoice)] !== exactVoiceChoices[0]) return null;
-    return exactVoiceChoices[0];
+    return visualChoices[selectedPos] === exactVoiceChoices[0] ? exactVoiceChoices[0] : null;
   }
   if (exactVoiceChoices.length > 1) return null;
 
   // The selected candidate's voice changed concurrently. Match only when every
-  // other candidate in this visual group still has its expected voice.
-  const remaining = [...visualChoices];
-  let skippedSelected = false;
-  for (const expectedVoice of expectedVoices) {
-    if (!skippedSelected && expectedVoice === selectedVoice) {
-      skippedSelected = true;
-      continue;
-    }
-    const idx = remaining.findIndex(({ entity }) => lockCandidateVoice(entity) === expectedVoice);
-    if (idx === -1) return null;
-    remaining.splice(idx, 1);
+  // other candidate at its original position still has its expected voice.
+  for (let i = 0; i < expectedVoices.length; i++) {
+    if (i === selectedPos) continue;
+    if (lockCandidateVoice(visualChoices[i].entity) !== expectedVoices[i]) return null;
   }
-  // A voice shared with a sibling makes the leftover depend on cast order.
-  if (remaining.length !== 1 || expectedVoices.includes(lockCandidateVoice(remaining[0].entity))) return null;
-  return remaining[0];
+  const chosen = visualChoices[selectedPos];
+  if (expectedVoices.includes(lockCandidateVoice(chosen.entity))) return null;
+  return chosen;
 }
 
 function defaultEntityId() {
