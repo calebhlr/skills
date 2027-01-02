@@ -240,7 +240,8 @@ function preferGenerator(candidate: GeneratorPlan, current: GeneratorPlan) {
     return candidate.inputsKnown;
   }
   if (candidate.listed !== current.listed) return candidate.listed;
-  return !!candidate.freeText && !current.freeText;
+  if (!!candidate.freeText !== !!current.freeText) return !!candidate.freeText;
+  return !candidate.choices && !!current.choices;
 }
 
 function planGenerator(catalog: ComfyObjectInfo | undefined, freeVideoNode: string | undefined,
@@ -266,10 +267,11 @@ function planGenerator(catalog: ComfyObjectInfo | undefined, freeVideoNode: stri
   const fallback = freeVideoNode ? model : model.includes('ref2va') ? 'minimax-h3-ref2va' : 'minimax-h3-fl2va';
   // A built-in fallback may appear in the dropdown even for an unrelated custom model.
   const match = choices && resolveVideoModel(choices, model, true);
-  // A listed checkpoint with a declared prompt but no image sockets is not
-  // an image-capable generator. Keep checkpoint-only legacy catalogs working.
+  // Check shared Ref2VA fallbacks even without a checkpoint list.
+  // Legacy catalogs may omit all inputs except the checkpoint.
   const input = catalog?.[generator]?.input;
-  if (match !== undefined && images && !inputsKnown && (input?.required?.prompt || input?.optional?.prompt)) {
+  if (images && !inputsKnown && (match !== undefined || images.sharedFirst) &&
+    (input?.required?.prompt || input?.optional?.prompt)) {
     throw new LocalVideoError('invalid_request', undefined, imageSlots.find(name => images[name]));
   }
   const checkpoint = match ?? fallback;
